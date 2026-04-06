@@ -1,0 +1,133 @@
+.grid-row {
+  display: contents;
+}
+
+.grid-row.drag-enabled .cell.lead.drag {
+  cursor: grab;
+}
+
+.grid-row.drag-enabled .cell.lead.drag:active {
+  cursor: grabbing;
+}
+
+.cell.cell-drag-placeholder {
+  outline: 2px dashed #cbd5e1;
+  outline-offset: -1px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #f9fafb,
+    #f9fafb 6px,
+    #f3f4f6 6px,
+    #f3f4f6 12px
+  ) !important;
+  min-height: 32px;
+}
+
+.cell.drop-line-top {
+  box-shadow: inset 0 3px 0 0 #2563eb;
+}
+
+.cell.drop-line-bottom {
+  box-shadow: inset 0 -3px 0 0 #2563eb;
+}
+
+.cell {
+  border-bottom: 1px solid #eef2f7;
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-height: 32px;
+  background: #fff;
+}
+
+.cell.lead {
+  justify-content: center;
+  background: #fafbfc;
+}
+
+.cell.data.clickable {
+  cursor: text;
+}
+
+.drag {
+  color: #9ca3af;
+  font-weight: 700;
+}
+
+.grip {
+  letter-spacing: -2px;
+}
+
+.expand-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 2px;
+  color: #6b7280;
+}
+
+.caret {
+  display: inline-block;
+  transform: rotate(0deg);
+  transition: transform 0.15s ease;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.caret.open {
+  transform: rotate(90deg);
+}
+
+.quick-add-wrap {
+  margin-left: auto;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.quick-add-btn {
+  width: 24px;
+  height: 24px;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.quick-add-btn:hover {
+  background: #dbeafe;
+}
+
+.quick-add-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 170px;
+  z-index: 16;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+}
+
+.quick-add-menu > button {
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #1f2937;
+  font-size: 13px;
+}
+
+.quick-add-menu > button:hover {
+  background: #f3f4f6;
+}

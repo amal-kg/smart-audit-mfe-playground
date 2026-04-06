@@ -1,0 +1,13 @@
+<span class="id-wrap">
+  <a class="id-link" [href]="value()?.linkHref ?? '#'" (click)="$event.preventDefault()">{{ value()?.code }}</a>
+  <button type="button" class="icon-btn" title="Open" aria-label="Open external">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3" />
+    </svg>
+  </button>
+  <button type="button" class="icon-btn" title="Comments" aria-label="Comments">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    </svg>
+  </button>
+</span>

@@ -1,0 +1,51 @@
+{
+  "name": "remote",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test"
+  },
+  "private": true,
+  "packageManager": "npm@10.8.2",
+  "dependencies": {
+    "@angular-architects/module-federation": "^21.2.2",
+    "@angular-architects/native-federation": "^21.2.2",
+    "@angular/animations": "^21.2.0",
+    "@angular/common": "^21.2.0",
+    "@angular/compiler": "^21.2.0",
+    "@angular/core": "^21.2.0",
+    "@angular/forms": "^21.2.0",
+    "@angular/platform-browser": "^21.2.0",
+    "@angular/router": "^21.2.0",
+    "@smart-audit/actions": "file:../../smart-audit-library-workspace/packages/feature-libraries/actions/dist",
+    "@smart-audit/activity": "file:../../smart-audit-library-workspace/packages/feature-libraries/activity/dist",
+    "@smart-audit/approval-system": "file:../../smart-audit-library-workspace/packages/feature-libraries/approval-system/dist",
+    "@smart-audit/assessment": "file:../../smart-audit-library-workspace/packages/feature-libraries/assessment/dist",
+    "@smart-audit/helpers": "file:../../smart-audit-library-workspace/packages/helpers",
+    "@smart-audit/organism-library": "file:../../smart-audit-library-workspace/packages/organism-library/dist",
+    "@smart-audit/ui-core": "file:../../smart-audit-library-workspace/packages/ui-core",
+    "@smart-audit/ui-library": "file:../../smart-audit-library-workspace/packages/ui-library/dist",
+    "@softarc/native-federation-node": "^2.0.10",
+    "es-module-shims": "^1.5.12",
+    "rxjs": "~7.8.0",
+    "smart-audit-mfe-playground": "file:..",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.15.0"
+  },
+  "optionalDependencies": {
+    "@oxc-parser/binding-win32-x64-msvc": "^0.121.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^21.2.4",
+    "@angular/build": "^21.2.4",
+    "@angular/cli": "^21.2.4",
+    "@angular/compiler-cli": "^21.2.0",
+    "jsdom": "^28.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~5.9.2",
+    "vitest": "^4.0.8"
+  }
+}

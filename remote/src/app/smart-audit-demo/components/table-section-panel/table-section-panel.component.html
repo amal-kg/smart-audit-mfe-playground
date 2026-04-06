@@ -1,0 +1,59 @@
+<div class="panel" [class]="'accent-' + accent()">
+  <div class="head">
+    @if (enableSectionReorder()) {
+      <button
+        type="button"
+        class="section-grip"
+        aria-label="Drag to reorder section"
+        (pointerdown)="onSectionGripPointerDown($event)"
+      >
+        ⋮
+      </button>
+    }
+    <button
+      type="button"
+      class="collapse-btn"
+      (click)="toggleBody()"
+      [attr.aria-expanded]="bodyExpanded()"
+    >
+      <span class="caret" [class.open]="bodyExpanded()">›</span>
+    </button>
+    <h3 class="title">{{ title() }} ({{ totalRecords() }})</h3>
+  </div>
+
+  @if (bodyExpanded()) {
+    <div class="body">
+      <div class="sub-toolbar">
+        <app-section-search
+          class="search"
+          [query]="searchQuery()"
+          (queryChange)="searchChange.emit($event)"
+        />
+        <span class="meta">Showing {{ filteredRecords() }} records</span>
+        @if (isProgressivelyRendering()) {
+          <span class="rendering-meta">Rendering {{ renderedCount() }} / {{ rows().length }}...</span>
+        }
+      </div>
+      <app-dynamic-risk-table
+        [schema]="schema()"
+        [rows]="renderedRows()"
+        [optionsPool]="optionsPool()"
+        [showExpandColumn]="false"
+        [enableRowReorder]="enableRowReorder()"
+        [allSelected]="allSelected()"
+        [externalDropRowIds]="externalDropRowIds()"
+        [selectedIds]="selectedIds()"
+        [activeEdit]="activeEdit()"
+        [expandedMap]="{}"
+        (toggleSelectAll)="toggleSelectAll.emit($event)"
+        (toggleRowSelect)="toggleRowSelect.emit($event)"
+        (cellActivate)="cellActivate.emit($event)"
+        (cellValueChange)="cellValueChange.emit($event)"
+        (cellCommit)="cellCommit.emit($event)"
+        (rowReorder)="rowReorder.emit($event)"
+        (externalRowDrop)="externalRowDrop.emit($event)"
+      />
+      <app-add-row-link [label]="addLabel()" (add)="addClick.emit()" />
+    </div>
+  }
+</div>

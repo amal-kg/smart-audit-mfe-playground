@@ -1,0 +1,60 @@
+<section class="chart-card" aria-labelledby="risk-heatmap-title">
+  <header class="card-head">
+    <h2 id="risk-heatmap-title" class="card-title">Risk Heatmap</h2>
+    <div class="head-actions">
+      <div class="toggle" role="group" aria-label="Heatmap type">
+        <button
+          type="button"
+          [class.active]="mode() === 'inherent'"
+          (click)="setMode('inherent')"
+        >
+          Inherent
+        </button>
+        <button
+          type="button"
+          [class.active]="mode() === 'residual'"
+          (click)="setMode('residual')"
+        >
+          Residual
+        </button>
+      </div>
+      <button type="button" class="kebab" aria-label="More options" (click)="menuClick()">
+        ⋮
+      </button>
+    </div>
+  </header>
+
+  <div class="heatmap-layout">
+    <div class="y-axis-label" aria-hidden="true">
+      {{ mode() === 'residual' ? 'Residual Likelihood' : 'Inherent Likelihood' }}
+    </div>
+    <div class="grid-wrap">
+      <div class="y-labels">
+        @for (y of yLabels; track y) {
+          <div class="y-cell">{{ y }}</div>
+        }
+      </div>
+      <div class="matrix">
+        @for (row of matrix(); track $index) {
+          <div class="matrix-row">
+            @for (cell of row; track $index) {
+              <div class="heat-cell" [style.background]="cell.tone">
+                <span class="heat-val">{{ cell.value }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+    <div class="x-axis">
+      <div class="x-axis-label">
+        {{ mode() === 'residual' ? 'Residual Impact' : 'Inherent Impact' }}
+      </div>
+      <div class="x-labels">
+        @for (x of xLabels; track x) {
+          <span class="x-cell">{{ x }}</span>
+        }
+      </div>
+    </div>
+  </div>
+</section>

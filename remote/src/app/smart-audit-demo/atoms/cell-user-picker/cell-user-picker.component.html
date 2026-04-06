@@ -1,0 +1,21 @@
+@if (editing()) {
+  <select
+    class="cell-select"
+    [value]="value()"
+    [disabled]="disabled()"
+    (change)="onChange($event)"
+  >
+    @for (u of users(); track u.id) {
+      <option [value]="u.id">{{ u.name }}</option>
+    }
+  </select>
+} @else {
+  <span class="user-wrap">
+    @if (current()?.avatarUrl) {
+      <img class="avatar" [src]="current()!.avatarUrl" alt="" width="28" height="28" />
+    } @else {
+      <span class="avatar-fallback">{{ (current()?.name ?? '?').slice(0, 1) }}</span>
+    }
+    <span class="name">{{ current()?.name ?? value() }}</span>
+  </span>
+}

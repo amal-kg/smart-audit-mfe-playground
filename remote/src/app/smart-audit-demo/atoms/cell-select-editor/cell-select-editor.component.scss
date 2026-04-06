@@ -1,0 +1,22 @@
+:host {
+  display: block;
+}
+
+.cell-select {
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid #d1d5db;
+  font: inherit;
+  background: #fff;
+  font-size: 13px;
+}
+
+.cell-pill.dept {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #111827;
+  font-size: 12px;
+}

@@ -1,0 +1,96 @@
+<div
+  class="grid-row"
+  [class.drag-enabled]="enableRowReorder()"
+  [class.row-dragging]="enableRowReorder() && draggingRowId() === row().id"
+  role="row"
+>
+  <div
+    class="cell lead sticky-select"
+    [class.drop-line-top]="showDropLineBefore()"
+    [class.cell-drag-placeholder]="isDragSource()"
+    [attr.data-row-id]="row().id"
+    role="cell"
+  >
+    <input
+      type="checkbox"
+      [checked]="selected()"
+      (change)="toggleSelect.emit($any($event.target).checked)"
+      [attr.aria-label]="'Select row ' + row().id"
+    />
+  </div>
+  <div
+    class="cell lead drag sticky-drag"
+    role="cell"
+    aria-hidden="true"
+    [attr.data-row-id]="row().id"
+    (mousedown)="onGripMouseDown($event)"
+  >
+    <span class="grip" [attr.title]="enableRowReorder() ? 'Drag to reorder' : null">⋮</span>
+  </div>
+  @if (showExpand()) {
+    <div class="cell lead sticky-expand" role="cell" [attr.data-row-id]="row().id">
+      <button
+        type="button"
+        class="expand-btn"
+        (click)="toggleExpand.emit(); $event.stopPropagation()"
+        [attr.aria-expanded]="expanded()"
+        [attr.aria-label]="expanded() ? 'Collapse row' : 'Expand row'"
+      >
+        <span class="caret" [class.open]="expanded()">›</span>
+      </button>
+    </div>
+  } @else {
+    <div class="cell lead sticky-expand" role="cell" [attr.data-row-id]="row().id"></div>
+  }
+
+  @for (col of schema().columns; track col.id; let ci = $index; let last = $last) {
+    <div
+      class="cell data"
+      [class.sticky-id]="ci === 0"
+      [class.drop-line-bottom]="last && showDropLineAfter()"
+      [class.cell-drag-placeholder]="isDragSource()"
+      [attr.data-row-id]="row().id"
+      role="cell"
+      [class.clickable]="col.editable !== false && col.cellType !== 'idLink'"
+      (click)="onCellClick(col, $event)"
+    >
+      <app-dynamic-cell-host
+        [column]="col"
+        [rawValue]="row().values[col.id]"
+        [editing]="isEditing(col)"
+        [optionsPool]="optionsPool()"
+        (valueChange)="cellValueChange.emit({ columnId: col.id, value: $event })"
+        (commit)="cellCommit.emit({ columnId: col.id, value: $event })"
+      />
+      @if (showExpand() && col.id === 'name') {
+        <div class="quick-add-wrap" (click)="$event.stopPropagation()">
+          <button
+            type="button"
+            class="quick-add-btn"
+            title="Add nested row"
+            aria-label="Add nested row"
+            (click)="toggleQuickAddMenu($event)"
+          >
+            +
+          </button>
+          @if (quickAddOpen()) {
+            <div class="quick-add-menu" role="menu" aria-label="Add to nested section">
+              <button type="button" role="menuitem" (click)="onQuickAddSelect('subRisks', $event)">
+                Sub Risk
+              </button>
+              <button type="button" role="menuitem" (click)="onQuickAddSelect('controls', $event)">
+                Control
+              </button>
+              <button type="button" role="menuitem" (click)="onQuickAddSelect('mitigationPlan', $event)">
+                Mitigation Plan
+              </button>
+              <button type="button" role="menuitem" (click)="onQuickAddSelect('cause', $event)">
+                Cause
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

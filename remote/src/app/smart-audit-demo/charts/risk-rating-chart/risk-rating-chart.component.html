@@ -1,0 +1,48 @@
+<section class="chart-card" aria-labelledby="risk-rating-title">
+  <header class="card-head">
+    <h2 id="risk-rating-title" class="card-title">Risk Rating</h2>
+    <div class="head-actions">
+      <div class="toggle" role="group" aria-label="Rating type">
+        <button
+          type="button"
+          [class.active]="mode() === 'inherent'"
+          (click)="setMode('inherent')"
+        >
+          Inherent
+        </button>
+        <button
+          type="button"
+          [class.active]="mode() === 'residual'"
+          (click)="setMode('residual')"
+        >
+          Residual
+        </button>
+      </div>
+      <button
+        type="button"
+        class="kebab"
+        aria-label="More options"
+        (click)="menuClick()"
+      >
+        ⋮
+      </button>
+    </div>
+  </header>
+
+  <div class="donut-wrap">
+    <div class="donut" [style.background]="conicGradient()" aria-hidden="true"></div>
+    <div class="donut-hole">
+      <span class="donut-label">Total Value</span>
+      <span class="donut-value">{{ totalDisplay() }}</span>
+    </div>
+  </div>
+
+  <ul class="legend">
+    @for (sl of slices(); track sl.id) {
+      <li class="legend-item">
+        <span class="swatch" [style.background]="sl.color"></span>
+        <span class="legend-text">{{ sl.label }}</span>
+      </li>
+    }
+  </ul>
+</section>

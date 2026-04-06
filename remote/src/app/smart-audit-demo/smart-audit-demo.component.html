@@ -1,0 +1,238 @@
+<div class="workspace">
+  <header class="page-head">
+    <h1 class="page-title">Risk Universe</h1>
+
+    <div class="charts-row" aria-label="Risk summary charts">
+      <app-risk-rating-chart class="chart-slot" />
+      <app-risk-heatmap-chart class="chart-slot" />
+      <app-residual-risk-movement-chart class="chart-slot" />
+    </div>
+  </header>
+
+  <section class="table-block" aria-labelledby="risk-table-heading">
+    <h2 id="risk-table-heading" class="visually-hidden">Risk register</h2>
+
+    <nav class="tabs" aria-label="Risk views">
+      @for (tab of page().tabs; track tab.id) {
+        <button
+          type="button"
+          class="tab"
+          [class.active]="tab.id === page().activeTabId"
+        >
+          {{ tab.label }}
+          <span class="badge">{{ tab.count }}</span>
+        </button>
+      }
+    </nav>
+
+    <div class="toolbar">
+      <app-section-search
+        class="main-search"
+        [query]="store.mainSearch()"
+        (queryChange)="store.setMainSearch($event)"
+      />
+      <span class="meta">Showing {{ store.showingMainCount() }} records</span>
+
+      <span class="spacer"></span>
+
+      <label class="view-pill">
+        View:
+        <select class="view-select">
+          @for (v of page().viewOptions; track v.id) {
+            <option [value]="v.id" [selected]="v.id === page().activeViewId">
+              {{ v.label }}
+            </option>
+          }
+        </select>
+      </label>
+
+      <div class="icon-group" aria-label="Table actions">
+        <button type="button" class="icon-btn" title="Export">↑</button>
+        <button type="button" class="icon-btn" title="Sort">⇅</button>
+        <button type="button" class="icon-btn" title="Filter">⏚</button>
+        <button type="button" class="icon-btn" title="Settings">⚙</button>
+      </div>
+
+      <div #groupByWrap class="group-by-wrap">
+        <button
+          type="button"
+          class="icon-btn group-by-trigger"
+          title="Group by"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="groupByMenuOpen()"
+          (click)="toggleGroupByMenu($event)"
+        >
+          <span class="group-by-icon" aria-hidden="true">⊞</span>
+        </button>
+        @if (groupByMenuOpen()) {
+          <div class="group-by-dropdown" role="menu" aria-label="Group by column">
+            @for (opt of mainGroupByOptions; track opt.id) {
+              <button type="button" role="menuitem" (click)="selectMainGroupBy(opt.id)">
+                {{ opt.label }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <button type="button" class="btn-create" (click)="toolbarCreate()">
+        + Create <span class="split">▾</span>
+      </button>
+    </div>
+
+    <div class="grid-wrap" aria-label="Risk table">
+      @if (store.mainGroupBy()) {
+        <div class="group-by-active-strip">
+          <span class="group-by-active-prefix">Group by:</span>
+          <span class="group-by-chip">
+            {{ groupByChipText() }}
+            <button
+              type="button"
+              class="group-by-chip-close"
+              aria-label="Clear grouping"
+              (click)="clearMainGroupBy()"
+            >
+              ×
+            </button>
+          </span>
+        </div>
+
+        <div class="main-group-list">
+          @for (g of mainGroupSections(); track g.key) {
+            <section class="main-group-block">
+              <button type="button" class="main-group-header" (click)="toggleGroupSection(g.key)">
+                <span class="main-group-caret" [class.open]="isGroupSectionOpen(g.key)">›</span>
+                <span class="main-group-dot" [class]="'tone-' + g.tone"></span>
+                <span class="main-group-title">{{ g.label }}</span>
+                <span class="main-group-count">{{ g.rows.length }}</span>
+              </button>
+
+              @if (isGroupSectionOpen(g.key)) {
+                <div class="main-group-table">
+                  <app-dynamic-risk-table
+                    [schema]="page().mainSchema"
+                    [rows]="g.rows"
+                    [optionsPool]="store.optionsPool"
+                    [enableViewportHScrollMirror]="false"
+                    [showExpandColumn]="true"
+                    [enableRowReorder]="true"
+                    [allSelected]="isGroupAllSelected(g.rows)"
+                    [selectedIds]="store.mainSelectedIds()"
+                    [activeEdit]="mainActiveEdit()"
+                    [expandedMap]="store.expandedMainRowIds()"
+                    [rowExpandTemplate]="nestedPanelsTpl() ?? null"
+                    (toggleSelectAll)="onGroupMainToggleSelectAll(g.rows, $event)"
+                    (toggleRowSelect)="onMainToggleRowSelect($event)"
+                    (toggleRowExpand)="onMainToggleExpand($event)"
+                    (rowReorder)="store.reorderMainRows($event.draggedId, $event.targetId, $event.place)"
+                    (quickAddRequest)="onMainQuickAdd($event)"
+                    (cellActivate)="onMainCellActivate($event)"
+                    (cellValueChange)="onMainCellValueChange($event)"
+                    (cellCommit)="onMainCellCommit($event)"
+                  />
+                  <app-add-row-link
+                    class="add-main"
+                    label="+ Add New Risk"
+                    (add)="addMainRowInGroup(g)"
+                  />
+                </div>
+              }
+            </section>
+          }
+        </div>
+      } @else {
+        <app-dynamic-risk-table
+          [schema]="page().mainSchema"
+          [rows]="store.filteredMainRows()"
+          [optionsPool]="store.optionsPool"
+          [enableViewportHScrollMirror]="true"
+          [showExpandColumn]="true"
+          [enableRowReorder]="true"
+          [allSelected]="store.isAllVisibleMainSelected()"
+          [selectedIds]="store.mainSelectedIds()"
+          [activeEdit]="mainActiveEdit()"
+          [expandedMap]="store.expandedMainRowIds()"
+          [rowExpandTemplate]="nestedPanelsTpl() ?? null"
+          (toggleSelectAll)="onMainToggleSelectAll($event)"
+          (toggleRowSelect)="onMainToggleRowSelect($event)"
+          (toggleRowExpand)="onMainToggleExpand($event)"
+          (rowReorder)="store.reorderMainRows($event.draggedId, $event.targetId, $event.place)"
+          (quickAddRequest)="onMainQuickAdd($event)"
+          (cellActivate)="onMainCellActivate($event)"
+          (cellValueChange)="onMainCellValueChange($event)"
+          (cellCommit)="onMainCellCommit($event)"
+        />
+
+        <app-add-row-link class="add-main" label="+ Add Risk" (add)="store.addMainRow()" />
+      }
+    </div>
+  </section>
+
+  <footer class="hint">
+    <p>
+      Schema-driven cells + nested sections from mock API (<code>RiskTablePageConfig</code>).
+      Inline edit: click a cell; commit on blur or change.
+    </p>
+  </footer>
+</div>
+
+<ng-template #nestedPanels let-mainRow>
+  <!--
+    No @defer here: @defer(on idle) waits for the browser to become idle, which caused a visible
+    flash/layout jump when expanding a row with large nested tables. Nested panels are already
+    mounted only when the main row is expanded (see dynamic-risk-table).
+  -->
+  <div class="nested-stack">
+    @for (section of orderedNestedSections(mainRow); track section.id) {
+      <div
+        class="nested-section-target-wrap"
+        [attr.data-nested-main-row-id]="mainRow.id"
+        [attr.data-nested-section-id]="section.id"
+        [class.nested-section-drag-source]="
+          nestedSectionDragging()?.mainRowId === mainRow.id &&
+          nestedSectionDragging()?.sectionId === section.id
+        "
+        [class.nested-section-drop-before]="
+          nestedSectionDropHover()?.mainRowId === mainRow.id &&
+          nestedSectionDropHover()?.targetSectionId === section.id &&
+          nestedSectionDropHover()?.before
+        "
+        [class.nested-section-drop-after]="
+          nestedSectionDropHover()?.mainRowId === mainRow.id &&
+          nestedSectionDropHover()?.targetSectionId === section.id &&
+          !nestedSectionDropHover()?.before
+        "
+      >
+        <app-table-section-panel
+          [title]="section.title"
+          [accent]="section.accent"
+          [sectionId]="section.id"
+          [enableSectionReorder]="true"
+          [bodyExpanded]="store.isNestedSectionPanelOpen(mainRow.id, section.id)"
+          (bodyExpandedChange)="store.setNestedSectionPanelOpen(mainRow.id, section.id, $event)"
+          [searchQuery]="store.getSectionSearch(mainRow.id, section.id)"
+          [totalRecords]="store.nestedTotalRows(mainRow.id, section.id)"
+          [filteredRecords]="store.nestedShowingCount(mainRow.id, section.id)"
+          [schema]="schemaForRow(mainRow, section.id)"
+          [rows]="store.filteredNestedRows(mainRow.id, section.id)"
+          [externalDropRowIds]="section.id === 'subRisks' ? visibleMainRowIds() : []"
+          [optionsPool]="store.optionsPool"
+          [selectedIds]="store.nestedSelectionMap(mainRow.id, section.id)"
+          [activeEdit]="nestedActiveEdit(mainRow.id, section.id)"
+          [allSelected]="store.isNestedAllSelected(mainRow.id, section.id)"
+          [addLabel]="section.addRowLabel"
+          (searchChange)="store.setSectionSearch(mainRow.id, section.id, $event)"
+          (addClick)="onNestedAddRow(mainRow.id, section.id)"
+          (toggleSelectAll)="onNestedToggleSelectAll(mainRow.id, section.id, $event)"
+          (toggleRowSelect)="onNestedToggleRowSelect(mainRow.id, section.id, $event)"
+          (cellActivate)="onNestedCellActivate(mainRow.id, section.id, $event)"
+          (cellValueChange)="onNestedCellValueChange(mainRow.id, section.id, $event)"
+          (cellCommit)="onNestedCellCommit(mainRow.id, section.id, $event)"
+          (sectionGripPointerDown)="onNestedSectionGripPointerDown($event, mainRow, section)"
+          (rowReorder)="store.reorderNestedRows(mainRow.id, section.id, $event.draggedId, $event.targetId, $event.place)"
+          (externalRowDrop)="store.moveNestedRowToMain(mainRow.id, section.id, $event.draggedId, $event.targetId, $event.place)"
+        />
+      </div>
+    }
+  </div>
+</ng-template>

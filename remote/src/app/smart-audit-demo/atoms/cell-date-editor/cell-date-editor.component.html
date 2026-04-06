@@ -1,0 +1,12 @@
+@if (editing()) {
+  <input
+    class="cell-input"
+    type="date"
+    [value]="value()"
+    [disabled]="disabled()"
+    (input)="onInput($event)"
+    (blur)="onBlur()"
+  />
+} @else {
+  <span class="cell-display">{{ value() || '—' }}</span>
+}

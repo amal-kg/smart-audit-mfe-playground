@@ -1,0 +1,224 @@
+/* You can add global styles to this file, and also import other style files */
+
+/* Horizontal scroll lives on `.risk-grid-scroll` (tables only), not the page — see dynamic-risk-table. */
+html {
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db #f3f4f6;
+}
+
+body {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db #f3f4f6;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: #f3f4f6;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  background: #e5e7eb;
+  border-radius: 999px;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover {
+  background: #d1d5db;
+}
+
+/* Sticky columns: scrollport is `.risk-grid-scroll` (not the page). Checkbox, drag, expand, first data (ID). */
+.risk-grid .sticky-select,
+.risk-grid .sticky-drag,
+.risk-grid .sticky-expand,
+.risk-grid .sticky-id {
+  position: sticky;
+  box-sizing: border-box;
+}
+
+.risk-grid .sticky-select {
+  left: var(--st-left-0, 0);
+  z-index: 3;
+}
+
+.risk-grid .sticky-drag {
+  left: var(--st-left-1, 0);
+  z-index: 3;
+}
+
+.risk-grid .sticky-expand {
+  left: var(--st-left-2, 0);
+  z-index: 3;
+}
+
+.risk-grid .sticky-id {
+  left: var(--st-left-3, 0);
+  z-index: 2;
+  box-shadow: 4px 0 12px -6px rgba(15, 23, 42, 0.08);
+}
+
+.risk-grid .hcell.sticky-select,
+.risk-grid .hcell.sticky-drag,
+.risk-grid .hcell.sticky-expand,
+.risk-grid .hcell.sticky-id {
+  z-index: 5;
+  background: #f3f4f6;
+}
+
+.risk-grid .cell.sticky-select,
+.risk-grid .cell.sticky-drag,
+.risk-grid .cell.sticky-expand {
+  background: #fafbfc;
+}
+
+.risk-grid .cell.sticky-id {
+  background: #fff;
+}
+
+/* Pointer-drag float clone (table layout — stable vs. HTML5 drag image). */
+.risk-drag-float {
+  box-sizing: border-box;
+  max-width: min(100vw - 24px, 1400px);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  opacity: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  /* Clear “whole row” frame while moving (Monday-style lifted card). */
+  border: 2px solid #2563eb;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.9) inset,
+    0 2px 0 rgba(37, 99, 235, 0.12),
+    0 18px 42px -8px rgba(15, 23, 42, 0.28),
+    0 8px 20px -6px rgba(37, 99, 235, 0.18);
+}
+
+.risk-drag-float-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: #fff;
+  /* Inner grid line so cells read as one strip inside the outer blue frame */
+  border: 1px solid #e2e8f0;
+}
+
+.risk-drag-col-sel {
+  width: 44px;
+}
+
+.risk-drag-col-grip {
+  width: 32px;
+}
+
+.risk-drag-col-exp {
+  width: 40px;
+}
+
+.risk-drag-td-lead {
+  background: #fafbfc;
+  border-right: 1px solid #eef2f7;
+  color: #9ca3af;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.risk-drag-td-sel {
+  padding: 6px 4px;
+}
+
+.risk-drag-td-grip,
+.risk-drag-td-exp {
+  padding: 6px 4px;
+  color: #6b7280;
+  font-size: 16px;
+}
+
+.risk-drag-chk-icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 3px;
+  background: #fff;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+.risk-drag-td {
+  padding: 6px 10px;
+  background: #fff;
+  border-right: 1px solid #eef2f7;
+  font-size: 12px;
+  font-weight: 500;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.risk-drag-td-id {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.risk-drag-td:last-child {
+  border-right: none;
+}
+
+/* Nested sub-table panel drag (vertical reorder) */
+.nested-section-drag-float {
+  box-sizing: border-box;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  opacity: 0.96;
+  filter: drop-shadow(0 12px 28px rgba(15, 23, 42, 0.18));
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.nested-section-drag-float-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.nested-section-drag-float.accent-red {
+  border-left: 4px solid #ef4444;
+}
+
+.nested-section-drag-float.accent-green {
+  border-left: 4px solid #22c55e;
+}
+
+.nested-section-drag-float.accent-amber {
+  border-left: 4px solid #f59e0b;
+}
+
+.nested-section-drag-float.accent-slate {
+  border-left: 4px solid #64748b;
+}

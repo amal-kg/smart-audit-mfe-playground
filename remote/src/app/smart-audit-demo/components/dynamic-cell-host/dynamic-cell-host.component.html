@@ -1,0 +1,77 @@
+@switch (column().cellType) {
+  @case ('idLink') {
+    <app-cell-id-link [value]="idLinkValue()" />
+  }
+  @case ('text') {
+    <app-cell-text-inline-editor
+      [value]="stringValue()"
+      [editing]="editing()"
+      [placeholder]="column().placeholder ?? ''"
+      [disabled]="disabled()"
+      (valueChange)="onTextChange($event)"
+      (commit)="onTextCommit($event)"
+    />
+  }
+  @case ('readonly') {
+    <span class="readonly">{{ rawValue() }}</span>
+  }
+  @case ('select') {
+    <app-cell-select-editor
+      [value]="stringValue()"
+      [options]="selectOptions()"
+      [editing]="editing()"
+      [disabled]="disabled()"
+      (valueChange)="valueChange.emit($event)"
+      (commit)="onUnknownCommit($event)"
+    />
+  }
+  @case ('label') {
+    <app-cell-label-pill
+      [value]="stringValue()"
+      [options]="selectOptions()"
+      [editing]="editing()"
+      [disabled]="disabled()"
+      (valueChange)="valueChange.emit($event)"
+      (commit)="onUnknownCommit($event)"
+    />
+  }
+  @case ('status') {
+    <app-cell-status-pill
+      [value]="stringValue()"
+      [options]="selectOptions()"
+      [editing]="editing()"
+      [disabled]="disabled()"
+      (valueChange)="valueChange.emit($event)"
+      (commit)="onUnknownCommit($event)"
+    />
+  }
+  @case ('user') {
+    <app-cell-user-picker
+      [value]="stringValue()"
+      [users]="users()"
+      [editing]="editing()"
+      [disabled]="disabled()"
+      (valueChange)="valueChange.emit($event)"
+      (commit)="onUnknownCommit($event)"
+    />
+  }
+  @case ('date') {
+    <app-cell-date-editor
+      [value]="stringValue()"
+      [editing]="editing()"
+      [disabled]="disabled()"
+      (valueChange)="valueChange.emit($event)"
+      (commit)="onUnknownCommit($event)"
+    />
+  }
+  @case ('number') {
+    <app-cell-text-inline-editor
+      [value]="stringValue()"
+      [editing]="editing()"
+      [placeholder]="column().placeholder ?? ''"
+      [disabled]="disabled()"
+      (valueChange)="onNumberChange($event)"
+      (commit)="onNumberCommit($event)"
+    />
+  }
+}

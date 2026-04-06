@@ -1,0 +1,15 @@
+@if (editing()) {
+  <input
+    #editorInput
+    class="cell-input"
+    type="text"
+    [value]="value()"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+    (input)="onInput($event)"
+    (blur)="onBlur()"
+    (keydown)="onKeydown($event)"
+  />
+} @else {
+  <span class="cell-display" tabindex="0" role="textbox">{{ value() || '—' }}</span>
+}

@@ -1,0 +1,14 @@
+@if (editing()) {
+  <select
+    class="cell-select"
+    [value]="value()"
+    [disabled]="disabled()"
+    (change)="onChange($event)"
+  >
+    @for (opt of options(); track opt.value) {
+      <option [value]="opt.value">{{ opt.label }}</option>
+    }
+  </select>
+} @else {
+  <span class="pill" [class]="ratingClass()">{{ current()?.label ?? value() }}</span>
+}

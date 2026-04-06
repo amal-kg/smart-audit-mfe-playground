@@ -1,0 +1,37 @@
+:host {
+  display: block;
+}
+
+.cell-select {
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid #d1d5db;
+  font: inherit;
+  font-size: 13px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rating-low {
+  background: #dcfce7;
+  color: #166534;
+}
+.rating-medium {
+  background: #fef9c3;
+  color: #854d0e;
+}
+.rating-high {
+  background: #ffedd5;
+  color: #c2410c;
+}
+.rating-critical {
+  background: #fee2e2;
+  color: #b91c1c;
+}

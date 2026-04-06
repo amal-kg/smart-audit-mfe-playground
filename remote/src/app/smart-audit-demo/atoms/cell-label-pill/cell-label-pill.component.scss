@@ -1,0 +1,41 @@
+:host {
+  display: block;
+}
+
+.cell-select {
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid #d1d5db;
+  font: inherit;
+  font-size: 13px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tone-blue {
+  background: color-mix(in srgb, #2563eb 12%, white);
+  color: #1d4ed8;
+}
+.tone-purple {
+  background: color-mix(in srgb, #7c3aed 12%, white);
+  color: #6d28d9;
+}
+.tone-pink {
+  background: color-mix(in srgb, #db2777 12%, white);
+  color: #be185d;
+}
+.tone-lavender {
+  background: color-mix(in srgb, #8b5cf6 12%, white);
+  color: #5b21b6;
+}
+.tone-slate {
+  background: #f3f4f6;
+  color: #374151;
+}

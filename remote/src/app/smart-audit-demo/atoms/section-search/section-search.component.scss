@@ -1,0 +1,23 @@
+.search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #fff;
+  max-width: 260px;
+}
+
+.icon {
+  color: #9ca3af;
+  display: flex;
+}
+
+.search-input {
+  border: none;
+  outline: none;
+  flex: 1;
+  font: inherit;
+  min-width: 0;
+}

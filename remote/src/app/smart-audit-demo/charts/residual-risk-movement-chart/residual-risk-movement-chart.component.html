@@ -1,0 +1,65 @@
+<section class="chart-card" aria-labelledby="risk-movement-title">
+  <header class="card-head">
+    <h2 id="risk-movement-title" class="card-title">Residual Risk Movement</h2>
+    <button type="button" class="kebab" aria-label="More options" (click)="menuClick()">
+      ⋮
+    </button>
+  </header>
+
+  <div class="chart-body">
+    <svg
+      class="line-svg"
+      [attr.viewBox]="'0 0 ' + vbW + ' ' + vbH"
+      preserveAspectRatio="xMidYMid meet"
+      role="img"
+      aria-label="Inherent and residual risk over time"
+    >
+      @for (t of yTicks; track t) {
+        <line
+          class="grid-line"
+          [attr.x1]="padL"
+          [attr.x2]="vbW - padR"
+          [attr.y1]="yTickSvgY(t)"
+          [attr.y2]="yTickSvgY(t)"
+        />
+        <text class="axis-y" [attr.x]="padL - 8" [attr.y]="yTickSvgY(t) + 4" text-anchor="end">
+          {{ t }}
+        </text>
+      }
+
+      <path class="line inherent" [attr.d]="inherentPath()" fill="none" />
+      <path class="line residual" [attr.d]="residualPath()" fill="none" />
+
+      @for (lbl of xTickLabels; track $index; let i = $index) {
+        @if (i < 5) {
+          <text class="axis-x month" [attr.x]="xAt(i)" [attr.y]="vbH - 18" text-anchor="middle">
+            {{ lbl }}
+          </text>
+        }
+      }
+      <text class="axis-x year" [attr.x]="vbW / 2" [attr.y]="vbH - 4" text-anchor="middle">
+        2024
+      </text>
+    </svg>
+
+    <div class="brush-strip" aria-hidden="true">
+      <div class="brush-track"></div>
+      <div
+        class="brush-selection"
+        [style.left.%]="brushStart() * 100"
+        [style.width.%]="(brushEnd() - brushStart()) * 100"
+      ></div>
+    </div>
+
+    <ul class="legend">
+      <li class="legend-item">
+        <span class="swatch inherent"></span>
+        <span>Inherent</span>
+      </li>
+      <li class="legend-item">
+        <span class="swatch residual"></span>
+        <span>Residual</span>
+      </li>
+    </ul>
+  </div>
+</section>

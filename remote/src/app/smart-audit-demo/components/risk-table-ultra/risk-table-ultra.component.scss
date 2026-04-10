@@ -1,0 +1,424 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tryout-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 0 14px;
+  overflow: hidden;
+}
+
+.tryout-head,
+.controls,
+.main-toolbar {
+  flex-shrink: 0;
+}
+
+.tryout-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.tryout-head p {
+  margin: 4px 0 0;
+  color: #475569;
+  font-size: 13px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: end;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.controls label {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.controls input {
+  width: 130px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.counter {
+  margin-left: auto;
+  font-size: 12px;
+  color: #0f766e;
+  font-weight: 600;
+}
+
+.main-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 8px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.main-search {
+  flex: 1;
+  min-width: 200px;
+  max-width: 360px;
+}
+
+.main-meta {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.grid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+/* Single horizontal scrollport for header + body (header stays aligned with cells). */
+.grid-hscroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+
+/*
+ * Inner wrapper defines one intrinsic width for header + body. Without this, column flex
+ * + align-items: stretch sizes the viewport to the viewport box only, so wide rows clip
+ * inside overflow-x: hidden while the header scrolls — header and body desync.
+ */
+.grid-scroll-sync {
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+.header,
+.row {
+  display: grid;
+  align-items: center;
+}
+
+.header {
+  flex-shrink: 0;
+  height: 38px;
+  padding: 0 6px 0 4px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.hcell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px;
+}
+
+.hcell--drag {
+  justify-content: center;
+}
+
+.hcell--tree {
+  justify-content: center;
+}
+
+.resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 1;
+}
+
+.resize:hover {
+  background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.25));
+}
+
+.viewport {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  position: relative;
+  contain: strict;
+  will-change: scroll-position;
+}
+
+.virtual-list-container {
+  position: relative;
+  min-width: 100%;
+  width: max-content;
+}
+
+.virtual-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  min-width: 100%;
+  height: 38px;
+  will-change: transform;
+  contain: content;
+}
+
+.row {
+  padding: 0 6px 0 4px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 12px;
+  color: #0f172a;
+}
+
+.row.l2 {
+  background: #fcfdff;
+}
+
+.row.l3 {
+  background: #fefefe;
+}
+
+.c-drag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.grip {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: -2px;
+  cursor: grab;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.grip:hover:not(:disabled) {
+  background: #eef2ff;
+  color: #6366f1;
+}
+
+.grip:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.grip:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.grip--small {
+  width: 22px;
+  height: 22px;
+  font-size: 9px;
+}
+
+.c-tree {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.row.l2 .c-tree {
+  padding-left: 6px;
+}
+
+.row.l3 .c-tree {
+  padding-left: 14px;
+}
+
+.exp {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.exp:hover {
+  background: #eef2ff;
+}
+
+.exp--small {
+  font-size: 11px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cbd5e1;
+}
+
+.dot--small {
+  width: 6px;
+  height: 6px;
+}
+
+.section-row {
+  grid-column: 3 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  font-size: 12px;
+  color: #0f172a;
+  font-weight: 600;
+  padding-left: 6px;
+  border-left: 4px solid #cbd5e1;
+}
+
+.section-row[data-section='subRisks'] {
+  border-left-color: #ef4444;
+}
+
+.section-row[data-section='controls'] {
+  border-left-color: #22c55e;
+}
+
+.section-row[data-section='mitigationPlans'] {
+  border-left-color: #f59e0b;
+}
+
+.section-row[data-section='causes'] {
+  border-left-color: #64748b;
+}
+
+.section-row--l3 {
+  margin-left: 8px;
+}
+
+.section-title {
+  flex-shrink: 0;
+}
+
+.section-search-wrap {
+  flex: 1;
+  min-width: 120px;
+  max-width: 260px;
+}
+
+.section-search-wrap app-section-search {
+  display: block;
+  width: 100%;
+}
+
+.section-count {
+  flex-shrink: 0;
+  color: #64748b;
+  font-size: 11px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 0 7px;
+  line-height: 18px;
+}
+
+.ultra-cell-editable {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  cursor: pointer;
+
+  &.ultra-cell--active {
+    cursor: default;
+  }
+
+  ::ng-deep .cell-display,
+  ::ng-deep .cell-input,
+  ::ng-deep .cell-select,
+  ::ng-deep .pill,
+  ::ng-deep .user-wrap {
+    max-width: 100%;
+  }
+}
+
+.c-name,
+.c-id,
+.c-type,
+.c-res,
+.c-inh,
+.c-dept,
+.c-owner,
+.c-date,
+.c-lkh,
+.c-imp,
+.c-notes {
+  min-width: 0;
+}
+
+.c-id ::ng-deep .cell-display {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.ultra-cell-plain {
+  display: block;
+  font-size: 12px;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

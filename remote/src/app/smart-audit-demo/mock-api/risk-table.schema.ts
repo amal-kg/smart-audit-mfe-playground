@@ -1,4 +1,4 @@
-import type { NestedSectionTemplate, TableSchema } from '../models/risk-table.models';
+import type { Level3SectionTemplate, NestedSectionTemplate, TableSchema } from '../models/risk-table.models';
 
 /** Shared column set for main grid and nested sub-tables (demo). */
 export const MAIN_TABLE_SCHEMA: TableSchema = {
@@ -110,5 +110,41 @@ export const NESTED_SECTION_TEMPLATES: NestedSectionTemplate[] = [
     accent: 'slate',
     addRowLabel: '+ Add Cause',
     schema: CAUSE_SCHEMA,
+  },
+];
+
+/** Compact third-level panels (demo): not the same titles as second-level Sub risks / Controls / etc. */
+export const FOLLOW_UP_ACTIONS_SCHEMA: TableSchema = {
+  id: 'follow-up-actions',
+  columns: [
+    { id: 'action', label: 'ACTION', cellType: 'text', editable: true, minWidth: '220px', placeholder: 'What to do next' },
+    { id: 'assignee', label: 'ASSIGNEE', cellType: 'user', editable: true, optionsKey: 'users', minWidth: '140px' },
+    { id: 'dueDate', label: 'DUE', cellType: 'date', editable: true, width: '130px' },
+  ],
+};
+
+export const SUPPORTING_NOTES_SCHEMA: TableSchema = {
+  id: 'supporting-notes',
+  columns: [
+    { id: 'summary', label: 'NOTE', cellType: 'text', editable: true, minWidth: '240px', placeholder: 'Observation or reference' },
+    { id: 'owner', label: 'BY', cellType: 'user', editable: true, optionsKey: 'users', minWidth: '140px' },
+    { id: 'recordedOn', label: 'DATE', cellType: 'date', editable: true, width: '130px' },
+  ],
+};
+
+export const LEVEL3_SECTION_TEMPLATES: Level3SectionTemplate[] = [
+  {
+    id: 'followUpActions',
+    title: 'Follow-up actions',
+    accent: 'amber',
+    addRowLabel: '+ Add action',
+    schema: FOLLOW_UP_ACTIONS_SCHEMA,
+  },
+  {
+    id: 'supportingNotes',
+    title: 'Supporting notes',
+    accent: 'slate',
+    addRowLabel: '+ Add note',
+    schema: SUPPORTING_NOTES_SCHEMA,
   },
 ];

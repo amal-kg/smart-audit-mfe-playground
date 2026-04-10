@@ -1,0 +1,45 @@
+<div
+  class="risk-axi-virtual"
+  [style.height]="tableHeight"
+  #scrollContainer
+>
+  <div class="risk-axi-virtual__header" [style.width.px]="totalContentWidth">
+    @for (col of visibleCols(); track col.key) {
+      <div
+        class="risk-axi-virtual__header-cell"
+        [style.width.px]="col.width"
+        [style.left.px]="col.offset"
+        [class.risk-axi-virtual__header-cell--sticky]="col.sticky"
+      >
+        {{ col.title }}
+      </div>
+    }
+  </div>
+
+  <div
+    class="risk-axi-virtual__inner"
+    [style.height.px]="totalContentHeight"
+    [style.width.px]="totalContentWidth"
+  >
+    @for (row of visibleRows(); track row.index) {
+      <div
+        class="risk-axi-virtual__row"
+        [style.height.px]="defaultRowHeight"
+        [style.transform]="'translateY(' + rowOffset(row.index) + 'px)'"
+      >
+        @for (col of visibleCols(); track col.key) {
+          <div
+            class="risk-axi-virtual__cell"
+            [style.width.px]="col.width"
+            [style.left.px]="col.offset"
+            [class.risk-axi-virtual__cell--sticky]="col.sticky"
+          >
+            <span class="risk-axi-virtual__cell-text" [title]="displayCell(row.data, col.key)">
+              {{ displayCell(row.data, col.key) }}
+            </span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

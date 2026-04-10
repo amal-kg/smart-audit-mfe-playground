@@ -34,6 +34,11 @@ body::-webkit-scrollbar-thumb:hover {
   background: #d1d5db;
 }
 
+/* Keep horizontal sticky relative to `.risk-grid-scroll`; vertical scroll is on CDK viewport. */
+.risk-grid .cdk-virtual-scroll-viewport {
+  overflow-x: visible;
+}
+
 /* Sticky columns: scrollport is `.risk-grid-scroll` (not the page). Checkbox, drag, expand, first data (ID). */
 .risk-grid .sticky-select,
 .risk-grid .sticky-drag,

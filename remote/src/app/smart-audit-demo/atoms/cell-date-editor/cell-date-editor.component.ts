@@ -26,7 +26,8 @@ export class CellDateEditorComponent {
     this.valueChange.emit(v);
   }
 
-  onBlur(): void {
-    this.commit.emit(this.value());
+  onBlur(ev: FocusEvent): void {
+    const t = ev.target as HTMLInputElement | null;
+    this.commit.emit(t?.value ?? this.value());
   }
 }

@@ -9,6 +9,68 @@
     </div>
   </header>
 
+  <div class="demo-mode-bar" role="tablist" aria-label="Main table implementation">
+    <button
+      type="button"
+      class="demo-mode-tab"
+      role="tab"
+      [attr.aria-selected]="riskDemoMode() === 'classic'"
+      [class.active]="riskDemoMode() === 'classic'"
+      (click)="riskDemoMode.set('classic')"
+    >
+      Classic table
+    </button>
+    <button
+      type="button"
+      class="demo-mode-tab"
+      role="tab"
+      [attr.aria-selected]="riskDemoMode() === 'tanstack'"
+      [class.active]="riskDemoMode() === 'tanstack'"
+      (click)="riskDemoMode.set('tanstack')"
+    >
+      TanStack virtual
+    </button>
+    <button
+      type="button"
+      class="demo-mode-tab"
+      role="tab"
+      [attr.aria-selected]="riskDemoMode() === 'experiment'"
+      [class.active]="riskDemoMode() === 'experiment'"
+      (click)="riskDemoMode.set('experiment')"
+    >
+      Experiment
+    </button>
+    <button
+      type="button"
+      class="demo-mode-tab"
+      role="tab"
+      [attr.aria-selected]="riskDemoMode() === 'tryout'"
+      [class.active]="riskDemoMode() === 'tryout'"
+      (click)="riskDemoMode.set('tryout')"
+    >
+      Tryout
+    </button>
+    <button
+      type="button"
+      class="demo-mode-tab"
+      role="tab"
+      [attr.aria-selected]="riskDemoMode() === 'ultra'"
+      [class.active]="riskDemoMode() === 'ultra'"
+      (click)="riskDemoMode.set('ultra')"
+    >
+      Ultra Virtual
+    </button>
+  </div>
+
+  @if (riskDemoMode() === 'experiment') {
+    <app-risk-table-experiment />
+  } @else if (riskDemoMode() === 'tryout') {
+    <app-risk-table-tryout />
+  } @else if (riskDemoMode() === 'ultra') {
+    <div class="ultra-table-host">
+      <app-risk-table-ultra />
+    </div>
+  } @else {
   <section class="table-block" aria-labelledby="risk-table-heading">
     <h2 id="risk-table-heading" class="visually-hidden">Risk register</h2>
 
@@ -109,27 +171,53 @@
 
               @if (isGroupSectionOpen(g.key)) {
                 <div class="main-group-table">
-                  <app-dynamic-risk-table
-                    [schema]="page().mainSchema"
-                    [rows]="g.rows"
-                    [optionsPool]="store.optionsPool"
-                    [enableViewportHScrollMirror]="false"
-                    [showExpandColumn]="true"
-                    [enableRowReorder]="true"
-                    [allSelected]="isGroupAllSelected(g.rows)"
-                    [selectedIds]="store.mainSelectedIds()"
-                    [activeEdit]="mainActiveEdit()"
-                    [expandedMap]="store.expandedMainRowIds()"
-                    [rowExpandTemplate]="nestedPanelsTpl() ?? null"
-                    (toggleSelectAll)="onGroupMainToggleSelectAll(g.rows, $event)"
-                    (toggleRowSelect)="onMainToggleRowSelect($event)"
-                    (toggleRowExpand)="onMainToggleExpand($event)"
-                    (rowReorder)="store.reorderMainRows($event.draggedId, $event.targetId, $event.place)"
-                    (quickAddRequest)="onMainQuickAdd($event)"
-                    (cellActivate)="onMainCellActivate($event)"
-                    (cellValueChange)="onMainCellValueChange($event)"
-                    (cellCommit)="onMainCellCommit($event)"
-                  />
+                  @if (riskDemoMode() === 'tanstack') {
+                    <app-dynamic-risk-table-tanstack
+                      [schema]="page().mainSchema"
+                      [rows]="g.rows"
+                      [optionsPool]="store.optionsPool"
+                      [enableViewportHScrollMirror]="false"
+                      [showBodySkeleton]="remoteMainTableLoading()"
+                      [showExpandColumn]="true"
+                      [enableRowReorder]="true"
+                      [allSelected]="isGroupAllSelected(g.rows)"
+                      [selectedIds]="store.mainSelectedIds()"
+                      [activeEdit]="mainActiveEdit()"
+                      [expandedMap]="store.expandedMainRowIds()"
+                      [rowExpandTemplate]="nestedPanelsTpl() ?? null"
+                      (toggleSelectAll)="onGroupMainToggleSelectAll(g.rows, $event)"
+                      (toggleRowSelect)="onMainToggleRowSelect($event)"
+                      (toggleRowExpand)="onMainToggleExpand($event)"
+                      (rowReorder)="store.reorderMainRows($event.draggedId, $event.targetId, $event.place)"
+                      (quickAddRequest)="onMainQuickAdd($event)"
+                      (cellActivate)="onMainCellActivate($event)"
+                      (cellValueChange)="onMainCellValueChange($event)"
+                      (cellCommit)="onMainCellCommit($event)"
+                    />
+                  } @else {
+                    <app-dynamic-risk-table
+                      [schema]="page().mainSchema"
+                      [rows]="g.rows"
+                      [optionsPool]="store.optionsPool"
+                      [enableViewportHScrollMirror]="false"
+                      [showBodySkeleton]="remoteMainTableLoading()"
+                      [showExpandColumn]="true"
+                      [enableRowReorder]="true"
+                      [allSelected]="isGroupAllSelected(g.rows)"
+                      [selectedIds]="store.mainSelectedIds()"
+                      [activeEdit]="mainActiveEdit()"
+                      [expandedMap]="store.expandedMainRowIds()"
+                      [rowExpandTemplate]="nestedPanelsTpl() ?? null"
+                      (toggleSelectAll)="onGroupMainToggleSelectAll(g.rows, $event)"
+                      (toggleRowSelect)="onMainToggleRowSelect($event)"
+                      (toggleRowExpand)="onMainToggleExpand($event)"
+                      (rowReorder)="store.reorderMainRows($event.draggedId, $event.targetId, $event.place)"
+                      (quickAddRequest)="onMainQuickAdd($event)"
+                      (cellActivate)="onMainCellActivate($event)"
+                      (cellValueChange)="onMainCellValueChange($event)"
+                      (cellCommit)="onMainCellCommit($event)"
+                    />
+                  }
                   <app-add-row-link
                     class="add-main"
                     label="+ Add New Risk"
@@ -141,39 +229,66 @@
           }
         </div>
       } @else {
-        <app-dynamic-risk-table
-          [schema]="page().mainSchema"
-          [rows]="store.filteredMainRows()"
-          [optionsPool]="store.optionsPool"
-          [enableViewportHScrollMirror]="true"
-          [showExpandColumn]="true"
-          [enableRowReorder]="true"
-          [allSelected]="store.isAllVisibleMainSelected()"
-          [selectedIds]="store.mainSelectedIds()"
-          [activeEdit]="mainActiveEdit()"
-          [expandedMap]="store.expandedMainRowIds()"
-          [rowExpandTemplate]="nestedPanelsTpl() ?? null"
-          (toggleSelectAll)="onMainToggleSelectAll($event)"
-          (toggleRowSelect)="onMainToggleRowSelect($event)"
-          (toggleRowExpand)="onMainToggleExpand($event)"
-          (rowReorder)="store.reorderMainRows($event.draggedId, $event.targetId, $event.place)"
-          (quickAddRequest)="onMainQuickAdd($event)"
-          (cellActivate)="onMainCellActivate($event)"
-          (cellValueChange)="onMainCellValueChange($event)"
-          (cellCommit)="onMainCellCommit($event)"
-        />
+        @if (riskDemoMode() === 'tanstack') {
+          <app-dynamic-risk-table-tanstack
+            [schema]="page().mainSchema"
+            [rows]="store.filteredMainRows()"
+            [optionsPool]="store.optionsPool"
+            [enableViewportHScrollMirror]="true"
+            [showBodySkeleton]="remoteMainTableLoading()"
+            [showExpandColumn]="true"
+            [enableRowReorder]="true"
+            [allSelected]="store.isAllVisibleMainSelected()"
+            [selectedIds]="store.mainSelectedIds()"
+            [activeEdit]="mainActiveEdit()"
+            [expandedMap]="store.expandedMainRowIds()"
+            [rowExpandTemplate]="nestedPanelsTpl() ?? null"
+            (toggleSelectAll)="onMainToggleSelectAll($event)"
+            (toggleRowSelect)="onMainToggleRowSelect($event)"
+            (toggleRowExpand)="onMainToggleExpand($event)"
+            (rowReorder)="store.reorderMainRows($event.draggedId, $event.targetId, $event.place)"
+            (quickAddRequest)="onMainQuickAdd($event)"
+            (cellActivate)="onMainCellActivate($event)"
+            (cellValueChange)="onMainCellValueChange($event)"
+            (cellCommit)="onMainCellCommit($event)"
+          />
+        } @else {
+          <app-dynamic-risk-table
+            [schema]="page().mainSchema"
+            [rows]="store.filteredMainRows()"
+            [optionsPool]="store.optionsPool"
+            [enableViewportHScrollMirror]="true"
+            [showBodySkeleton]="remoteMainTableLoading()"
+            [showExpandColumn]="true"
+            [enableRowReorder]="true"
+            [allSelected]="store.isAllVisibleMainSelected()"
+            [selectedIds]="store.mainSelectedIds()"
+            [activeEdit]="mainActiveEdit()"
+            [expandedMap]="store.expandedMainRowIds()"
+            [rowExpandTemplate]="nestedPanelsTpl() ?? null"
+            (toggleSelectAll)="onMainToggleSelectAll($event)"
+            (toggleRowSelect)="onMainToggleRowSelect($event)"
+            (toggleRowExpand)="onMainToggleExpand($event)"
+            (rowReorder)="store.reorderMainRows($event.draggedId, $event.targetId, $event.place)"
+            (quickAddRequest)="onMainQuickAdd($event)"
+            (cellActivate)="onMainCellActivate($event)"
+            (cellValueChange)="onMainCellValueChange($event)"
+            (cellCommit)="onMainCellCommit($event)"
+          />
+        }
 
         <app-add-row-link class="add-main" label="+ Add Risk" (add)="store.addMainRow()" />
       }
     </div>
   </section>
+  }
 
-  <footer class="hint">
+  <!-- <footer class="hint">
     <p>
       Schema-driven cells + nested sections from mock API (<code>RiskTablePageConfig</code>).
       Inline edit: click a cell; commit on blur or change.
     </p>
-  </footer>
+  </footer> -->
 </div>
 
 <ng-template #nestedPanels let-mainRow>
@@ -207,7 +322,14 @@
           [title]="section.title"
           [accent]="section.accent"
           [sectionId]="section.id"
+          [pendingScrollRowId]="pendingScrollToNestedRowId()"
+          [showBodySkeleton]="remoteMainTableLoading()"
           [enableSectionReorder]="true"
+          [showExpandColumn]="section.id !== 'controls'"
+          [expandedMap]="store.level2NestedExpandedMap(mainRow.id, section.id)"
+          [rowExpandTemplate]="level3PanelsTpl() ?? null"
+          [rowExpandTemplateContext]="{ mainRowId: mainRow.id, level2SectionId: section.id }"
+          (toggleRowExpand)="onToggleLevel3Parent(mainRow.id, section.id, $event)"
           [bodyExpanded]="store.isNestedSectionPanelOpen(mainRow.id, section.id)"
           (bodyExpandedChange)="store.setNestedSectionPanelOpen(mainRow.id, section.id, $event)"
           [searchQuery]="store.getSectionSearch(mainRow.id, section.id)"
@@ -231,6 +353,45 @@
           (sectionGripPointerDown)="onNestedSectionGripPointerDown($event, mainRow, section)"
           (rowReorder)="store.reorderNestedRows(mainRow.id, section.id, $event.draggedId, $event.targetId, $event.place)"
           (externalRowDrop)="store.moveNestedRowToMain(mainRow.id, section.id, $event.draggedId, $event.targetId, $event.place)"
+        />
+      </div>
+    }
+  </div>
+</ng-template>
+
+<ng-template #level3Panels let-row let-mainRowId="mainRowId" let-level2SectionId="level2SectionId">
+  <div class="nested-stack nested-stack--l3">
+    @let pk = level3Key(mainRowId, level2SectionId, row.id);
+    @for (sec of orderedNestedSectionsLevel3(mainRowId, level2SectionId, row); track sec.id) {
+      <div class="nested-section-target-wrap nested-section-target-wrap--l3">
+        <app-table-section-panel
+          [title]="sec.title"
+          [accent]="sec.accent"
+          [sectionId]="sec.id"
+          [pendingScrollRowId]="pendingScrollToNestedRowId()"
+          [enableSectionReorder]="false"
+          [showBodySkeleton]="remoteMainTableLoading()"
+          [bodyExpanded]="store.isNestedSectionPanelOpenLevel3(pk, sec.id)"
+          (bodyExpandedChange)="store.setNestedSectionPanelOpenLevel3(pk, sec.id, $event)"
+          [searchQuery]="store.getLevel3SectionSearch(pk, sec.id)"
+          [totalRecords]="store.nestedTotalRowsLevel3(mainRowId, level2SectionId, row.id, sec.id)"
+          [filteredRecords]="store.nestedShowingCountLevel3(mainRowId, level2SectionId, row.id, sec.id)"
+          [schema]="schemaForNestedRowAtLevel3(row, sec.id)"
+          [rows]="store.filteredLevel3Rows(mainRowId, level2SectionId, row.id, sec.id)"
+          [externalDropRowIds]="[]"
+          [optionsPool]="store.optionsPool"
+          [selectedIds]="store.nestedSelectionMapLevel3(pk, sec.id)"
+          [activeEdit]="level3ActiveEdit(mainRowId, level2SectionId, row.id, sec.id)"
+          [allSelected]="store.isLevel3AllSelected(mainRowId, level2SectionId, row.id, sec.id)"
+          [addLabel]="sec.addRowLabel"
+          (searchChange)="store.setLevel3SectionSearch(pk, sec.id, $event)"
+          (addClick)="onLevel3AddRow(mainRowId, level2SectionId, row.id, sec.id)"
+          (toggleSelectAll)="onLevel3ToggleSelectAll(mainRowId, level2SectionId, row.id, sec.id, $event)"
+          (toggleRowSelect)="onLevel3ToggleRowSelect(pk, sec.id, $event)"
+          (cellActivate)="onLevel3CellActivate(mainRowId, level2SectionId, row.id, sec.id, $event)"
+          (cellValueChange)="onLevel3CellValueChange(mainRowId, level2SectionId, row.id, sec.id, $event)"
+          (cellCommit)="onLevel3CellCommit(mainRowId, level2SectionId, row.id, sec.id, $event)"
+          (rowReorder)="store.reorderLevel3Rows(mainRowId, level2SectionId, row.id, sec.id, $event.draggedId, $event.targetId, $event.place)"
         />
       </div>
     }

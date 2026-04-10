@@ -1,24 +1,52 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
-import type { NestedSectionId, OptionsPool, RowData, TableSchema } from '../../models/risk-table.models';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  TemplateRef,
+  viewChild,
+} from '@angular/core';
+import type {
+  AnyNestedSectionId,
+  OptionsPool,
+  RowData,
+  TableSchema,
+} from '../../models/risk-table.models';
 import { SectionSearchComponent } from '../../atoms/section-search/section-search.component';
 import { AddRowLinkComponent } from '../../atoms/add-row-link/add-row-link.component';
 import { DynamicRiskTableComponent } from '../dynamic-risk-table/dynamic-risk-table.component';
+import { DynamicRiskTableTanstackComponent } from '../dynamic-risk-table-tanstack/dynamic-risk-table-tanstack.component';
 
 @Component({
   selector: 'app-table-section-panel',
   standalone: true,
-  imports: [SectionSearchComponent, AddRowLinkComponent, DynamicRiskTableComponent],
+  imports: [
+    SectionSearchComponent,
+    AddRowLinkComponent,
+    DynamicRiskTableComponent,
+    DynamicRiskTableTanstackComponent,
+  ],
   templateUrl: './table-section-panel.component.html',
   styleUrl: './table-section-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TableSectionPanelComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly hostEl = inject(ElementRef<HTMLElement>);
   private progressiveRaf: number | null = null;
+
+  readonly nestedTanstackRef =
+    viewChild<DynamicRiskTableTanstackComponent>('nestedVt');
 
   readonly title = input.required<string>();
   readonly accent = input.required<'red' | 'green' | 'amber' | 'slate'>();
-  readonly sectionId = input.required<NestedSectionId>();
+  readonly sectionId = input.required<AnyNestedSectionId>();
 
   readonly searchQuery = input('');
   readonly totalRecords = input(0);
@@ -47,7 +75,29 @@ export class TableSectionPanelComponent {
   /** Drag handle on the panel header to reorder this sub-table block vertically. */
   readonly enableSectionReorder = input(false);
 
+  /**
+   * At or above this row count, the nested grid uses TanStack window virtualization (same idea as
+   * the main table’s `virtualScrollMinRows`). Tune per environment: lower = classic DOM sooner
+   * (simpler, heavier with 5k+ rows); 500 is a common default for smooth nested tables with large
+   * child sets.
+   */
+  readonly nestedVirtualMinRows = input(500);
+
+  /** After add / quick-add: scroll this row into view once it appears in `rows()`. */
+  readonly pendingScrollRowId = input<string | null>(null);
+
+  /** Same as main table: full-body pill skeleton while remote page is loading (optional). */
+  readonly showBodySkeleton = input(false);
+
+  /** When true, rows can expand to show `rowExpandTemplate` (e.g. third-level tables). */
+  readonly showExpandColumn = input(false);
+  readonly expandedMap = input<Record<string, boolean>>({});
+  readonly rowExpandTemplate = input<TemplateRef<{ $implicit: RowData }> | null>(null);
+  /** Static context merged with `{ $implicit: row }` for each expanded row. */
+  readonly rowExpandTemplateContext = input<Record<string, unknown>>({});
+
   readonly bodyExpandedChange = output<boolean>();
+  readonly toggleRowExpand = output<string>();
 
   readonly searchChange = output<string>();
   readonly addClick = output<void>();
@@ -82,8 +132,35 @@ export class TableSectionPanelComponent {
   readonly isProgressivelyRendering = signal(false);
   readonly renderedCount = signal(0);
 
+  readonly useNestedVirtualTable = computed(
+    () => this.rows().length >= this.nestedVirtualMinRows(),
+  );
+
   constructor() {
     this.destroyRef.onDestroy(() => this.clearProgressiveRender());
+
+    effect(() => {
+      const id = this.pendingScrollRowId();
+      const rowList = this.rows();
+      const expanded = this.bodyExpanded();
+      if (!id || !expanded) return;
+      const idx = rowList.findIndex((r) => r.id === id);
+      if (idx < 0) return;
+      queueMicrotask(() => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (this.useNestedVirtualTable()) {
+              this.nestedTanstackRef()?.scrollRowIndexIntoView(idx, 'end');
+            } else {
+              const el = this.hostEl.nativeElement.querySelector(
+                `[data-row-id="${CSS.escape(id)}"]`,
+              );
+              el?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+            }
+          });
+        });
+      });
+    });
 
     effect(() => {
       const allRows = this.rows();
@@ -97,8 +174,25 @@ export class TableSectionPanelComponent {
         return;
       }
 
-      // Small lists render immediately; large lists stream in batches for smoother UX.
+      // Large nested tables: TanStack handles DOM; do not progressive-batch.
+      if (allRows.length >= this.nestedVirtualMinRows()) {
+        this.renderedRows.set([]);
+        this.renderedCount.set(0);
+        this.isProgressivelyRendering.set(false);
+        return;
+      }
+
+      // Small lists render immediately; medium lists stream in batches when expand blocks simple path.
       if (allRows.length <= 300) {
+        this.renderedRows.set(allRows);
+        this.renderedCount.set(allRows.length);
+        this.isProgressivelyRendering.set(false);
+        return;
+      }
+
+      const expandBlocksVirtual =
+        this.showExpandColumn() && !!this.rowExpandTemplate();
+      if (!expandBlocksVirtual) {
         this.renderedRows.set(allRows);
         this.renderedCount.set(allRows.length);
         this.isProgressivelyRendering.set(false);

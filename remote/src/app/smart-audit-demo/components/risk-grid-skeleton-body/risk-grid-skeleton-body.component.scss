@@ -1,0 +1,86 @@
+/* Syncfusion-like: #f0f0f0 pills on #fff rows, thin row rules (ref: Data Grid skeleton). */
+:host {
+  display: block;
+  width: 100%;
+  min-width: min-content;
+}
+
+.risk-sk-body {
+  position: relative;
+  width: 100%;
+  min-width: min-content;
+  box-sizing: border-box;
+}
+
+.risk-sk-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  align-items: center;
+  box-sizing: border-box;
+  background: #ffffff;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.risk-sk-cell {
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.risk-sk-cell--lead {
+  justify-content: center;
+}
+
+.risk-sk-cell--data {
+  min-width: 0;
+}
+
+.risk-sk-pill {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: #e0e0e0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.risk-sk-pill--dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e8e8e8;
+}
+
+.risk-sk-pill--tiny {
+  width: 22px;
+  height: 10px;
+  background: #e8e8e8;
+}
+
+.risk-sk-pill--bar {
+  height: 12px;
+  min-width: 40px;
+  background: #e8e8e8;
+}
+
+/* Name / first column — long bar */
+.risk-sk-pill--bar.risk-sk-pill--wide {
+  width: 76%;
+  max-width: min(100%, 300px);
+  height: 13px;
+}
+
+/* Middle columns */
+.risk-sk-pill--bar.risk-sk-pill--mid {
+  width: 58%;
+  max-width: min(100%, 200px);
+}
+
+/* Status / last column — short chip */
+.risk-sk-pill--bar.risk-sk-pill--narrow {
+  width: 76px;
+  max-width: 42%;
+}

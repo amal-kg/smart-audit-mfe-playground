@@ -34,25 +34,58 @@
           <span class="rendering-meta">Rendering {{ renderedCount() }} / {{ rows().length }}...</span>
         }
       </div>
-      <app-dynamic-risk-table
-        [schema]="schema()"
-        [rows]="renderedRows()"
-        [optionsPool]="optionsPool()"
-        [showExpandColumn]="false"
-        [enableRowReorder]="enableRowReorder()"
-        [allSelected]="allSelected()"
-        [externalDropRowIds]="externalDropRowIds()"
-        [selectedIds]="selectedIds()"
-        [activeEdit]="activeEdit()"
-        [expandedMap]="{}"
-        (toggleSelectAll)="toggleSelectAll.emit($event)"
-        (toggleRowSelect)="toggleRowSelect.emit($event)"
-        (cellActivate)="cellActivate.emit($event)"
-        (cellValueChange)="cellValueChange.emit($event)"
-        (cellCommit)="cellCommit.emit($event)"
-        (rowReorder)="rowReorder.emit($event)"
-        (externalRowDrop)="externalRowDrop.emit($event)"
-      />
+      @if (useNestedVirtualTable()) {
+        <app-dynamic-risk-table-tanstack
+          #nestedVt
+          [schema]="schema()"
+          [rows]="rows()"
+          [optionsPool]="optionsPool()"
+          [enableViewportHScrollMirror]="false"
+          [virtualScrollMinRows]="nestedVirtualMinRows()"
+          [showBodySkeleton]="showBodySkeleton()"
+          [showExpandColumn]="showExpandColumn()"
+          [rowExpandTemplate]="rowExpandTemplate()"
+          [rowExpandTemplateContext]="rowExpandTemplateContext()"
+          [enableRowReorder]="enableRowReorder()"
+          [allSelected]="allSelected()"
+          [externalDropRowIds]="externalDropRowIds()"
+          [selectedIds]="selectedIds()"
+          [activeEdit]="activeEdit()"
+          [expandedMap]="expandedMap()"
+          (toggleSelectAll)="toggleSelectAll.emit($event)"
+          (toggleRowSelect)="toggleRowSelect.emit($event)"
+          (toggleRowExpand)="toggleRowExpand.emit($event)"
+          (cellActivate)="cellActivate.emit($event)"
+          (cellValueChange)="cellValueChange.emit($event)"
+          (cellCommit)="cellCommit.emit($event)"
+          (rowReorder)="rowReorder.emit($event)"
+          (externalRowDrop)="externalRowDrop.emit($event)"
+        />
+      } @else {
+        <app-dynamic-risk-table
+          [schema]="schema()"
+          [rows]="renderedRows()"
+          [optionsPool]="optionsPool()"
+          [showBodySkeleton]="showBodySkeleton()"
+          [showExpandColumn]="showExpandColumn()"
+          [rowExpandTemplate]="rowExpandTemplate()"
+          [rowExpandTemplateContext]="rowExpandTemplateContext()"
+          [enableRowReorder]="enableRowReorder()"
+          [allSelected]="allSelected()"
+          [externalDropRowIds]="externalDropRowIds()"
+          [selectedIds]="selectedIds()"
+          [activeEdit]="activeEdit()"
+          [expandedMap]="expandedMap()"
+          (toggleSelectAll)="toggleSelectAll.emit($event)"
+          (toggleRowSelect)="toggleRowSelect.emit($event)"
+          (toggleRowExpand)="toggleRowExpand.emit($event)"
+          (cellActivate)="cellActivate.emit($event)"
+          (cellValueChange)="cellValueChange.emit($event)"
+          (cellCommit)="cellCommit.emit($event)"
+          (rowReorder)="rowReorder.emit($event)"
+          (externalRowDrop)="externalRowDrop.emit($event)"
+        />
+      }
       <app-add-row-link [label]="addLabel()" (add)="addClick.emit()" />
     </div>
   }

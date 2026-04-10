@@ -1,0 +1,25 @@
+<section class="experiment-axi" aria-labelledby="experiment-axi-heading">
+  <header class="experiment-axi__intro">
+    <h2 id="experiment-axi-heading" class="experiment-axi__title">Axi-style virtual grid (local)</h2>
+    <p class="experiment-axi__lede">
+      Same approach as
+      <code>packages/organism-library/src/lib/axi-table</code>: one scroll container, total inner
+      height = <code>rows × rowHeight</code>, only visible row indices + buffer in the DOM, each row
+      <code>position: absolute</code> with <code>translateY(offset)</code>, plus sticky + horizontally
+      windowed columns. Styling is aligned with the classic risk table (header/row/cell).
+    </p>
+    <p class="experiment-axi__meta">
+      {{ rowCount }} rows · buffer {{ buffer }} · {{ rowHeight }}px rows
+    </p>
+  </header>
+
+  <div class="experiment-axi__table-wrap">
+    <app-risk-axi-virtual-demo
+      [rows]="rows"
+      [columns]="columns"
+      [tableHeight]="tableHeight"
+      [defaultRowHeight]="rowHeight"
+      [buffer]="buffer"
+    />
+  </div>
+</section>

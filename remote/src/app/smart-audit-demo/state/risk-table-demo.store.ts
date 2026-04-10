@@ -1,14 +1,16 @@
 import { computed, Injectable, signal } from '@angular/core';
-import type {
-  MainGroupByColumnId,
-  MainRowData,
-  NestedSectionId,
-  RiskTablePageConfig,
-  RowData,
+import {
+  level3ParentKey,
+  type Level3SectionId,
+  type MainGroupByColumnId,
+  type MainRowData,
+  type NestedSectionId,
+  type RiskTablePageConfig,
+  type RowData,
 } from '../models/risk-table.models';
 import { DEMO_OPTIONS_POOL } from '../mock-api/risk-table.options';
 import { DEMO_RISK_TABLE_PAGE, createEmptyMainRow } from '../mock-api/risk-table.data';
-import { NESTED_SECTION_TEMPLATES } from '../mock-api/risk-table.schema';
+import { LEVEL3_SECTION_TEMPLATES, NESTED_SECTION_TEMPLATES } from '../mock-api/risk-table.schema';
 import { emptyValuesForSchema } from '../utils/risk-table.values';
 import { rowMatchesSearch } from '../utils/risk-table.search';
 
@@ -56,7 +58,33 @@ export class RiskTableDemoStore {
   /** Nested selection: `${mainRowId}:${sectionId}` -> rowId -> selected */
   readonly nestedSelectedIds = signal<Record<string, Record<string, boolean>>>({});
 
-  readonly activeEdit = signal<{ scope: 'main' | 'nested'; mainRowId: string; rowId: string; columnId: string; sectionId?: NestedSectionId } | null>(null);
+  readonly activeEdit = signal<{
+    scope: 'main' | 'nested';
+    mainRowId: string;
+    rowId: string;
+    columnId: string;
+    sectionId?: NestedSectionId;
+    /** When set, editing a cell in a level-3 table under this level-2 row */
+    parentNestedRowId?: string;
+    level3SectionId?: Level3SectionId;
+  } | null>(null);
+
+  /**
+   * Level-3 stack visible when a level-2 row is expanded (`level3ParentKey` → open).
+   */
+  readonly expandedLevel3Parents = signal<Record<string, boolean>>({});
+
+  readonly level3NestedSectionOrder = signal<Record<string, Level3SectionId[]>>({});
+
+  readonly level3NestedSectionPanelOpen = signal<
+    Record<string, Partial<Record<Level3SectionId, boolean>>>
+  >({});
+
+  /** `${parentKey}:${level3SectionId}` → search query */
+  readonly level3SectionSearch = signal<Record<string, string>>({});
+
+  /** `${parentKey}:${level3SectionId}` → rowId → selected */
+  readonly level3NestedSelectedIds = signal<Record<string, Record<string, boolean>>>({});
 
   readonly filteredMainRows = computed(() => {
     const q = this.mainSearch().trim().toLowerCase();
@@ -69,6 +97,30 @@ export class RiskTableDemoStore {
 
   setMainSearch(query: string): void {
     this.mainSearch.set(query);
+  }
+
+  /**
+   * Replace page + main rows from remote API (e.g. after GET /api/risk-table/page).
+   * Resets selection, expand, and nested UI state.
+   */
+  hydrateFromRemote(page: RiskTablePageConfig): void {
+    const clone = structuredClone(page);
+    this._page.set(clone);
+    this.mainRows.set(clone.mainRows);
+    this.mainSearch.set('');
+    this.mainSelectedIds.set({});
+    this.expandedMainRowIds.set({});
+    this.mainGroupBy.set(null);
+    this.nestedSectionOrder.set({});
+    this.nestedSectionPanelOpen.set({});
+    this.sectionSearch.set({});
+    this.nestedSelectedIds.set({});
+    this.activeEdit.set(null);
+    this.expandedLevel3Parents.set({});
+    this.level3NestedSectionOrder.set({});
+    this.level3NestedSectionPanelOpen.set({});
+    this.level3SectionSearch.set({});
+    this.level3NestedSelectedIds.set({});
   }
 
   setSectionSearch(mainRowId: string, sectionId: NestedSectionId, query: string): void {
@@ -85,6 +137,9 @@ export class RiskTableDemoStore {
       const opening = !m[rowId];
       if (opening) {
         this.ensureMainRowNestedState(rowId);
+        if (this.mainRows().length >= 200) {
+          return { [rowId]: true };
+        }
       }
       return { ...m, [rowId]: opening };
     });
@@ -93,7 +148,11 @@ export class RiskTableDemoStore {
   /** Opens a main row (idempotent) and ensures nested section defaults exist. */
   expandMainRow(rowId: string): void {
     this.ensureMainRowNestedState(rowId);
-    this.expandedMainRowIds.update((m) => ({ ...m, [rowId]: true }));
+    if (this.mainRows().length >= 200) {
+      this.expandedMainRowIds.set({ [rowId]: true });
+    } else {
+      this.expandedMainRowIds.update((m) => ({ ...m, [rowId]: true }));
+    }
   }
 
   /** Ordered section ids for a main row (for rendering nested panels). */
@@ -151,9 +210,354 @@ export class RiskTableDemoStore {
       rowId: string;
       columnId: string;
       sectionId?: NestedSectionId;
+      parentNestedRowId?: string;
+      level3SectionId?: Level3SectionId;
     } | null,
   ): void {
     this.activeEdit.set(edit);
+  }
+
+  toggleExpandLevel3Parent(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    nestedRowId: string,
+  ): void {
+    const key = level3ParentKey(mainRowId, level2SectionId, nestedRowId);
+    const opening = !this.expandedLevel3Parents()[key];
+    if (opening) {
+      this.ensureLevel3NestedState(key);
+      const main = this.mainRows().find((r) => r.id === mainRowId);
+      const section = main?.nested?.[level2SectionId];
+      const n = section?.rows.length ?? 0;
+      if (n >= 200 && section) {
+        this.expandedLevel3Parents.update((prev) => {
+          const next: Record<string, boolean> = { ...prev };
+          for (const row of section.rows) {
+            const k = level3ParentKey(mainRowId, level2SectionId, row.id);
+            if (k !== key) {
+              delete next[k];
+            }
+          }
+          next[key] = true;
+          return next;
+        });
+        return;
+      }
+    }
+    this.expandedLevel3Parents.update((m) => ({ ...m, [key]: opening }));
+  }
+
+  isLevel3ParentExpanded(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    nestedRowId: string,
+  ): boolean {
+    const key = level3ParentKey(mainRowId, level2SectionId, nestedRowId);
+    return !!this.expandedLevel3Parents()[key];
+  }
+
+  /** Per-row expanded flags for the level-2 `DynamicRiskTable` expand column. */
+  level2NestedExpandedMap(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+  ): Record<string, boolean> {
+    const main = this.mainRows().find((r) => r.id === mainRowId);
+    const section = main?.nested?.[level2SectionId];
+    if (!section) return {};
+    const raw = this.expandedLevel3Parents();
+    const out: Record<string, boolean> = {};
+    for (const r of section.rows) {
+      out[r.id] = !!raw[level3ParentKey(mainRowId, level2SectionId, r.id)];
+    }
+    return out;
+  }
+
+  nestedSectionOrderForLevel3(parentKey: string): Level3SectionId[] {
+    const custom = this.level3NestedSectionOrder()[parentKey];
+    if (custom) return custom;
+    return LEVEL3_SECTION_TEMPLATES.map((s) => s.id);
+  }
+
+  isNestedSectionPanelOpenLevel3(
+    parentKey: string,
+    sectionId: Level3SectionId,
+  ): boolean {
+    return this.level3NestedSectionPanelOpen()[parentKey]?.[sectionId] === true;
+  }
+
+  setNestedSectionPanelOpenLevel3(
+    parentKey: string,
+    sectionId: Level3SectionId,
+    open: boolean,
+  ): void {
+    this.level3NestedSectionPanelOpen.update((m) => ({
+      ...m,
+      [parentKey]: { ...(m[parentKey] ?? {}), [sectionId]: open },
+    }));
+  }
+
+  setLevel3SectionSearch(
+    parentKey: string,
+    level3SectionId: Level3SectionId,
+    query: string,
+  ): void {
+    const k = `${parentKey}:${level3SectionId}`;
+    this.level3SectionSearch.update((m) => ({ ...m, [k]: query }));
+  }
+
+  getLevel3SectionSearch(parentKey: string, level3SectionId: Level3SectionId): string {
+    return this.level3SectionSearch()[`${parentKey}:${level3SectionId}`] ?? '';
+  }
+
+  filteredLevel3Rows(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+  ): RowData[] {
+    const main = this.mainRows().find((r) => r.id === mainRowId);
+    const l2 = main?.nested?.[level2SectionId];
+    const parentRow = l2?.rows.find((x) => x.id === parentNestedRowId);
+    const l3 = parentRow?.nested?.[level3SectionId];
+    if (!l3) return [];
+    const q = this.getLevel3SectionSearch(
+      level3ParentKey(mainRowId, level2SectionId, parentNestedRowId),
+      level3SectionId,
+    )
+      .trim()
+      .toLowerCase();
+    if (!q) return l3.rows;
+    return l3.rows.filter((r) => rowMatchesSearch(r.values, q));
+  }
+
+  nestedShowingCountLevel3(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+  ): number {
+    return this.filteredLevel3Rows(
+      mainRowId,
+      level2SectionId,
+      parentNestedRowId,
+      level3SectionId,
+    ).length;
+  }
+
+  nestedTotalRowsLevel3(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+  ): number {
+    const main = this.mainRows().find((r) => r.id === mainRowId);
+    const l2 = main?.nested?.[level2SectionId];
+    const parentRow = l2?.rows.find((x) => x.id === parentNestedRowId);
+    return parentRow?.nested?.[level3SectionId]?.rows.length ?? 0;
+  }
+
+  nestedSelectionMapLevel3(
+    parentKey: string,
+    level3SectionId: Level3SectionId,
+  ): Record<string, boolean> {
+    const k = `${parentKey}:${level3SectionId}`;
+    return this.level3NestedSelectedIds()[k] ?? {};
+  }
+
+  toggleSelectLevel3(
+    parentKey: string,
+    level3SectionId: Level3SectionId,
+    rowId: string,
+    selected: boolean,
+  ): void {
+    const k = `${parentKey}:${level3SectionId}`;
+    this.level3NestedSelectedIds.update((outer) => {
+      const inner = { ...(outer[k] ?? {}) };
+      inner[rowId] = selected;
+      return { ...outer, [k]: inner };
+    });
+  }
+
+  selectAllLevel3Visible(
+    parentKey: string,
+    level3SectionId: Level3SectionId,
+    visibleRowIds: string[],
+    selected: boolean,
+  ): void {
+    const k = `${parentKey}:${level3SectionId}`;
+    this.level3NestedSelectedIds.update((outer) => {
+      const inner = { ...(outer[k] ?? {}) };
+      for (const id of visibleRowIds) inner[id] = selected;
+      return { ...outer, [k]: inner };
+    });
+  }
+
+  isLevel3AllSelected(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+  ): boolean {
+    const rows = this.filteredLevel3Rows(
+      mainRowId,
+      level2SectionId,
+      parentNestedRowId,
+      level3SectionId,
+    );
+    if (rows.length === 0) return false;
+    const parentKey = level3ParentKey(mainRowId, level2SectionId, parentNestedRowId);
+    const map = this.nestedSelectionMapLevel3(parentKey, level3SectionId);
+    return rows.every((r) => !!map[r.id]);
+  }
+
+  updateLevel3Cell(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+    rowId: string,
+    columnId: string,
+    value: unknown,
+  ): void {
+    this.mainRows.update((rows) =>
+      rows.map((r) => {
+        if (r.id !== mainRowId || !r.nested?.[level2SectionId]) return r;
+        const section = r.nested[level2SectionId]!;
+        return {
+          ...r,
+          nested: {
+            ...r.nested,
+            [level2SectionId]: {
+              ...section,
+              rows: section.rows.map((nr) => {
+                if (nr.id !== parentNestedRowId) return nr;
+                const l3 = nr.nested?.[level3SectionId];
+                if (!l3) return nr;
+                return {
+                  ...nr,
+                  nested: {
+                    ...nr.nested,
+                    [level3SectionId]: {
+                      ...l3,
+                      rows: l3.rows.map((lr) =>
+                        lr.id === rowId
+                          ? { ...lr, values: { ...lr.values, [columnId]: value } }
+                          : lr,
+                      ),
+                    },
+                  },
+                };
+              }),
+            },
+          },
+        };
+      }),
+    );
+  }
+
+  addLevel3Row(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+  ): string | null {
+    const template = LEVEL3_SECTION_TEMPLATES.find((t) => t.id === level3SectionId);
+    if (!template) return null;
+    const newRow: RowData = {
+      id: `l3-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      values: emptyValuesForSchema(template.schema),
+    };
+    this.mainRows.update((rows) =>
+      rows.map((r) => {
+        if (r.id !== mainRowId || !r.nested?.[level2SectionId]) return r;
+        const section = r.nested[level2SectionId]!;
+        return {
+          ...r,
+          nested: {
+            ...r.nested,
+            [level2SectionId]: {
+              ...section,
+              rows: section.rows.map((nr) => {
+                if (nr.id !== parentNestedRowId) return nr;
+                const schema = template.schema;
+                const existing = nr.nested?.[level3SectionId];
+                const nextRows = [...(existing?.rows ?? []), newRow];
+                return {
+                  ...nr,
+                  nested: {
+                    ...(nr.nested ?? {}),
+                    [level3SectionId]: { schema, rows: nextRows },
+                  },
+                };
+              }),
+            },
+          },
+        };
+      }),
+    );
+    return newRow.id;
+  }
+
+  reorderLevel3Rows(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+    draggedId: string,
+    targetId: string,
+    place: 'before' | 'after',
+  ): void {
+    if (draggedId === targetId) return;
+    this.mainRows.update((rows) =>
+      rows.map((r) => {
+        if (r.id !== mainRowId || !r.nested?.[level2SectionId]) return r;
+        const section = r.nested[level2SectionId]!;
+        return {
+          ...r,
+          nested: {
+            ...r.nested,
+            [level2SectionId]: {
+              ...section,
+              rows: section.rows.map((nr) => {
+                if (nr.id !== parentNestedRowId) return nr;
+                const l3 = nr.nested?.[level3SectionId];
+                if (!l3) return nr;
+                const list = [...l3.rows];
+                const from = list.findIndex((x) => x.id === draggedId);
+                if (from < 0) return nr;
+                const [moved] = list.splice(from, 1);
+                let insertAt = list.findIndex((x) => x.id === targetId);
+                if (insertAt < 0) return nr;
+                if (place === 'after') insertAt += 1;
+                list.splice(insertAt, 0, moved);
+                return {
+                  ...nr,
+                  nested: {
+                    ...nr.nested,
+                    [level3SectionId]: { ...l3, rows: list },
+                  },
+                };
+              }),
+            },
+          },
+        };
+      }),
+    );
+  }
+
+  private ensureLevel3NestedState(parentKey: string): void {
+    this.level3NestedSectionOrder.update((ord) => {
+      if (ord[parentKey]) return ord;
+      const ids = LEVEL3_SECTION_TEMPLATES.map((s) => s.id);
+      return { ...ord, [parentKey]: [...ids] };
+    });
+    this.level3NestedSectionPanelOpen.update((s) => ({
+      ...s,
+      [parentKey]: {
+        followUpActions: s[parentKey]?.followUpActions ?? true,
+        supportingNotes: s[parentKey]?.supportingNotes ?? false,
+      },
+    }));
   }
 
   updateMainCell(rowId: string, columnId: string, value: unknown): void {

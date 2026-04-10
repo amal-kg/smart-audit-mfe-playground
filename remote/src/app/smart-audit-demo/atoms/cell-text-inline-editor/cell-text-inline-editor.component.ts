@@ -43,8 +43,10 @@ export class CellTextInlineEditorComponent {
     this.valueChange.emit(v);
   }
 
-  onBlur(): void {
-    this.commit.emit(this.value());
+  onBlur(ev: FocusEvent): void {
+    const t = ev.target as HTMLInputElement | null;
+    // Prefer DOM value: parent [value] binding can lag one tick behind the last (input) event (OnPush).
+    this.commit.emit(t?.value ?? this.value());
   }
 
   onKeydown(ev: KeyboardEvent): void {
@@ -52,7 +54,8 @@ export class CellTextInlineEditorComponent {
       (ev.target as HTMLInputElement).blur();
     }
     if (ev.key === 'Escape') {
-      this.commit.emit(this.value());
+      const t = ev.target as HTMLInputElement;
+      this.commit.emit(t?.value ?? this.value());
     }
   }
 }

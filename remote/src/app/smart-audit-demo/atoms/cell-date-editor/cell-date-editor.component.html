@@ -5,7 +5,7 @@
     [value]="value()"
     [disabled]="disabled()"
     (input)="onInput($event)"
-    (blur)="onBlur()"
+    (blur)="onBlur($event)"
   />
 } @else {
   <span class="cell-display">{{ value() || '—' }}</span>

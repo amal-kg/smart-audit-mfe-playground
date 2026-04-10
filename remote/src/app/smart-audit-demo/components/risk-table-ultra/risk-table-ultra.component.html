@@ -1,0 +1,558 @@
+<section class="tryout-wrap">
+  <header class="tryout-head">
+    <h2>Ultra-Performance Virtual Table</h2>
+    <p>Custom Math-based Virtualizer mapping 1D Flat Arrays. Built to handle 10,000+ items smoothly with no white screens upon fast scrolling.</p>
+  </header>
+
+  <div class="controls">
+    <label>
+      Main rows
+      <input
+        type="number"
+        min="1"
+        max="100000"
+        [value]="mainRowCount()"
+        (change)="updateMainCount($any($event.target).value)"
+      />
+    </label>
+    <label>
+      Rows / inner section
+      <input
+        type="number"
+        min="0"
+        max="1000"
+        [value]="level2RowsPerSection()"
+        (change)="updateLevel2Count($any($event.target).value)"
+      />
+    </label>
+    <label>
+      Rows / level-3 detail
+      <input
+        type="number"
+        min="0"
+        max="500"
+        [value]="level3RowsPerExpandedLevel2()"
+        (change)="updateLevel3Count($any($event.target).value)"
+      />
+    </label>
+    <div class="counter">Total items: {{ visibleCount() }} | Visible Node DOM Elements Rendered: {{ visibleNodes().length }}</div>
+  </div>
+
+  <div class="main-toolbar">
+    <app-section-search
+      class="main-search"
+      [query]="mainSearch()"
+      placeholder="Search all main rows…"
+      (queryChange)="setMainSearch($event)"
+    />
+    <span class="main-meta">Showing {{ mainFilteredTotal() }} of {{ mainTotal() }} records</span>
+  </div>
+
+  <div class="grid">
+    <div class="grid-hscroll">
+    <div class="grid-scroll-sync">
+    <div class="header" [ngStyle]="{ 'grid-template-columns': gridTemplateColumns() }">
+      <span class="hcell hcell--drag" aria-hidden="true"></span>
+      <span class="hcell hcell--tree">TREE</span>
+      <span class="hcell hcell--id"
+        >ID<span class="resize" (mousedown)="startResize($event, 'id')"></span
+      ></span>
+      <span class="hcell hcell--name"
+        >NAME<span class="resize" (mousedown)="startResize($event, 'name')"></span
+      ></span>
+      <span class="hcell hcell--type"
+        >TYPE<span class="resize" (mousedown)="startResize($event, 'type')"></span
+      ></span>
+      <span class="hcell hcell--res"
+        >RESIDUAL<span class="resize" (mousedown)="startResize($event, 'res')"></span
+      ></span>
+      <span class="hcell hcell--inh"
+        >INHERENT<span class="resize" (mousedown)="startResize($event, 'inh')"></span
+      ></span>
+      <span class="hcell hcell--dept"
+        >DEPARTMENT<span class="resize" (mousedown)="startResize($event, 'dept')"></span
+      ></span>
+      <span class="hcell hcell--owner"
+        >OWNER<span class="resize" (mousedown)="startResize($event, 'owner')"></span
+      ></span>
+      <span class="hcell hcell--date"
+        >DUE DATE<span class="resize" (mousedown)="startResize($event, 'date')"></span
+      ></span>
+      <span class="hcell"
+        >STATUS<span class="resize" (mousedown)="startResize($event, 'stat')"></span
+      ></span>
+      <span class="hcell"
+        >PRI<span class="resize" (mousedown)="startResize($event, 'pri')"></span
+      ></span>
+      <span class="hcell"
+        >LIKELIHOOD<span class="resize" (mousedown)="startResize($event, 'lkh')"></span
+      ></span>
+      <span class="hcell"
+        >IMPACT<span class="resize" (mousedown)="startResize($event, 'imp')"></span
+      ></span>
+      <span class="hcell"
+        >STRATEGY<span class="resize" (mousedown)="startResize($event, 'strat')"></span
+      ></span>
+      <span class="hcell"
+        >REVIEW DT<span class="resize" (mousedown)="startResize($event, 'revDt')"></span
+      ></span>
+      <span class="hcell"
+        >REVIEWER<span class="resize" (mousedown)="startResize($event, 'revwr')"></span
+      ></span>
+      <span class="hcell"
+        >SOURCE<span class="resize" (mousedown)="startResize($event, 'src')"></span
+      ></span>
+      <span class="hcell hcell--notes"
+        >NOTES<span class="resize" (mousedown)="startResize($event, 'notes')"></span
+      ></span>
+      <span class="hcell"
+        >REF<span class="resize" (mousedown)="startResize($event, 'ref')"></span
+      ></span>
+    </div>
+
+    <div class="viewport" #ultraViewport (scroll)="onScroll($event)">
+      <div class="virtual-list-container" [ngStyle]="{ 'height': virtualHeight() + 'px' }">
+        @for (vn of visibleNodes(); track vn.index) {
+          <div
+            class="row virtual-row"
+            [ngStyle]="{ 'grid-template-columns': gridTemplateColumns(), transform: 'translateY(' + vn.top + 'px)' }"
+            [class.l1]="vn.node.level === 1"
+            [class.l2]="vn.node.level === 2"
+            [class.l3]="vn.node.level === 3"
+            [attr.data-tryout-main-pos]="vn.node.kind === 'main' ? vn.node.mainPos : null"
+            [attr.data-tryout-l2-pos]="vn.node.kind === 'data' && vn.node.level === 2 ? vn.node.l2Pos : null"
+            [attr.data-tryout-l2-sec]="vn.node.kind === 'data' && vn.node.level === 2 ? vn.node.l2SecKey : null"
+            [attr.data-tryout-l3-pos]="vn.node.kind === 'data' && vn.node.level === 3 ? vn.node.l3Pos : null"
+            [attr.data-tryout-l3-sec]="vn.node.kind === 'data' && vn.node.level === 3 ? vn.node.l3SecKey : null"
+          >
+            <div class="c-drag">
+              @if (vn.node.kind === 'main') {
+                <button
+                  type="button"
+                  class="grip"
+                  [disabled]="!!mainSearch().trim()"
+                  [attr.title]="mainSearch().trim() ? 'Clear search to reorder' : 'Drag to reorder'"
+                  (mousedown)="onMainGripDown($event, vn.node.mainPos)"
+                >
+                  ⋮⋮
+                </button>
+              } @else if (vn.node.kind === 'data' && vn.node.level === 2) {
+                <button
+                  type="button"
+                  class="grip grip--small"
+                  [disabled]="!!(sectionSearch()[vn.node.l2SecKey!] ?? '').trim()"
+                  [attr.title]="
+                    (sectionSearch()[vn.node.l2SecKey!] ?? '').trim()
+                      ? 'Clear section search to reorder'
+                      : 'Drag to reorder'
+                  "
+                  (mousedown)="
+                    onL2GripDown($event, vn.node.l2SecKey!, vn.node.l2Pos!, level2RowsPerSection())
+                  "
+                >
+                  ⋮⋮
+                </button>
+              } @else if (vn.node.kind === 'data' && vn.node.level === 3) {
+                <button
+                  type="button"
+                  class="grip grip--small"
+                  [disabled]="!!(level3Search()[vn.node.l3SecKey!] ?? '').trim()"
+                  [attr.title]="
+                    (level3Search()[vn.node.l3SecKey!] ?? '').trim()
+                      ? 'Clear detail search to reorder'
+                      : 'Drag to reorder'
+                  "
+                  (mousedown)="
+                    onL3GripDown(
+                      $event,
+                      vn.node.l3SecKey!,
+                      vn.node.l3Pos!,
+                      level3RowsPerExpandedLevel2()
+                    )
+                  "
+                >
+                  ⋮⋮
+                </button>
+              }
+            </div>
+
+            <div class="c-tree">
+              @if (vn.node.kind === 'main') {
+                <button type="button" class="exp" (click)="toggleMain(vn.node.canonicalRowId)">
+                  {{ isMainExpanded(vn.node.canonicalRowId) ? '▾' : '▸' }}
+                </button>
+              } @else if (vn.node.kind === 'section') {
+                @if (vn.node.level === 2) {
+                  <button
+                    type="button"
+                    class="exp"
+                    (click)="toggleSection(vn.node.parentMainId, vn.node.sectionId)"
+                  >
+                    {{ isSectionExpanded(vn.node.parentMainId, vn.node.sectionId) ? '▾' : '▸' }}
+                  </button>
+                } @else {
+                  @if (vn.node.parentRowId) {
+                    <button
+                      type="button"
+                      class="exp exp--small"
+                      (click)="toggleLevel3Section(vn.node.parentMainId, vn.node.sectionId, vn.node.parentRowId)"
+                    >
+                      {{
+                        isLevel3SectionExpanded(vn.node.parentMainId, vn.node.sectionId, vn.node.parentRowId)
+                          ? '▾'
+                          : '▸'
+                      }}
+                    </button>
+                  } @else {
+                    <span class="dot"></span>
+                  }
+                }
+              } @else {
+                @if (vn.node.level === 2) {
+                  <button
+                    type="button"
+                    class="exp exp--small"
+                    (click)="toggleLevel2(vn.node.parentMainId, vn.node.parentSectionId, vn.node.canonicalRowId)"
+                  >
+                    {{
+                      isLevel2Expanded(
+                        vn.node.parentMainId,
+                        vn.node.parentSectionId,
+                        vn.node.canonicalRowId
+                      )
+                        ? '▾'
+                        : '▸'
+                    }}
+                  </button>
+                } @else {
+                  <span class="dot dot--small"></span>
+                }
+              }
+            </div>
+
+            @if (vn.node.kind === 'section') {
+              <div
+                class="section-row"
+                [class.section-row--l3]="vn.node.level === 3"
+                [attr.data-section]="vn.node.sectionId"
+              >
+                <span class="section-title">{{ vn.node.title }}</span>
+                @if (vn.node.level === 2) {
+                  <div class="section-search-wrap">
+                    <app-section-search
+                      [query]="sectionSearch()[sectionKey(vn.node.parentMainId, vn.node.sectionId)] ?? ''"
+                      placeholder="Search this section…"
+                      (queryChange)="setSectionSearch(sectionKey(vn.node.parentMainId, vn.node.sectionId), $event)"
+                    />
+                  </div>
+                } @else if (vn.node.parentRowId) {
+                  <div class="section-search-wrap">
+                    <app-section-search
+                      [query]="
+                        level3Search()[
+                          level3SectionKey(vn.node.parentMainId, vn.node.sectionId, vn.node.parentRowId)
+                        ] ?? ''
+                      "
+                      placeholder="Search details…"
+                      (queryChange)="
+                        setLevel3Search(
+                          level3SectionKey(vn.node.parentMainId, vn.node.sectionId, vn.node.parentRowId),
+                          $event
+                        )
+                      "
+                    />
+                  </div>
+                }
+                <span class="section-count">{{ vn.node.count }}</span>
+              </div>
+            } @else {
+              <div
+                class="ultra-cell ultra-cell-editable c-id"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'id')"
+                (click)="onUltraCellClick($event, vn.node.key, 'id')"
+              >
+                <app-cell-text-inline-editor
+                  [value]="vn.node.row.id"
+                  [editing]="isActiveCell(vn.node.key, 'id')"
+                  (valueChange)="onCellValueChange(vn.node.key, { id: $event })"
+                  (commit)="onCellCommit(vn.node.key, { id: $event })"
+                />
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable c-name"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'name')"
+                (click)="onUltraCellClick($event, vn.node.key, 'name')"
+              >
+                <app-cell-text-inline-editor
+                  [value]="vn.node.row.name"
+                  [editing]="isActiveCell(vn.node.key, 'name')"
+                  (valueChange)="onCellValueChange(vn.node.key, { name: $event })"
+                  (commit)="onCellCommit(vn.node.key, { name: $event })"
+                />
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable c-type"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'type')"
+                (click)="onUltraCellClick($event, vn.node.key, 'type')"
+              >
+                @if (isActiveCell(vn.node.key, 'type')) {
+                  <app-cell-label-pill
+                    [value]="vn.node.row.type"
+                    [options]="ultraRiskTypeOptions"
+                    [editing]="true"
+                    (valueChange)="onCellValueChange(vn.node.key, { type: $any($event) })"
+                    (commit)="onCellCommit(vn.node.key, { type: $any($event) })"
+                  />
+                } @else {
+                  <app-tryout-risk-chip
+                    [label]="typeLabel(vn.node.row.type)"
+                    [tone]="$any(vn.node.row.type)"
+                  />
+                }
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable c-res"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'residual')"
+                (click)="onUltraCellClick($event, vn.node.key, 'residual')"
+              >
+                @if (isActiveCell(vn.node.key, 'residual')) {
+                  <app-cell-status-pill
+                    [value]="vn.node.row.residual"
+                    [options]="ultraRatingOptions"
+                    [editing]="true"
+                    (valueChange)="onCellValueChange(vn.node.key, { residual: $any($event) })"
+                    (commit)="onCellCommit(vn.node.key, { residual: $any($event) })"
+                  />
+                } @else {
+                  <app-tryout-risk-chip
+                    [label]="ratingLabel(vn.node.row.residual)"
+                    [tone]="$any(vn.node.row.residual)"
+                  />
+                }
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable c-inh"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'inherent')"
+                (click)="onUltraCellClick($event, vn.node.key, 'inherent')"
+              >
+                @if (isActiveCell(vn.node.key, 'inherent')) {
+                  <app-cell-status-pill
+                    [value]="vn.node.row.inherent"
+                    [options]="ultraRatingOptions"
+                    [editing]="true"
+                    (valueChange)="onCellValueChange(vn.node.key, { inherent: $any($event) })"
+                    (commit)="onCellCommit(vn.node.key, { inherent: $any($event) })"
+                  />
+                } @else {
+                  <app-tryout-risk-chip
+                    [label]="ratingLabel(vn.node.row.inherent)"
+                    [tone]="$any(vn.node.row.inherent)"
+                  />
+                }
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable c-dept"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'department')"
+                (click)="onUltraCellClick($event, vn.node.key, 'department')"
+              >
+                @if (isActiveCell(vn.node.key, 'department')) {
+                  <app-cell-select-editor
+                    [value]="vn.node.row.department"
+                    [options]="ultraDepartmentOptions"
+                    [editing]="true"
+                    (valueChange)="onCellValueChange(vn.node.key, { department: $event })"
+                    (commit)="onCellCommit(vn.node.key, { department: $event })"
+                  />
+                } @else {
+                  <span class="ultra-cell-plain">{{ vn.node.row.department }}</span>
+                }
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable c-owner"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'owner')"
+                (click)="onUltraCellClick($event, vn.node.key, 'owner')"
+              >
+                @if (isActiveCell(vn.node.key, 'owner')) {
+                  <app-cell-user-picker
+                    [value]="vn.node.row.owner"
+                    [users]="ultraOwnerUsers"
+                    [editing]="true"
+                    (valueChange)="onCellValueChange(vn.node.key, { owner: $event })"
+                    (commit)="onCellCommit(vn.node.key, { owner: $event })"
+                  />
+                } @else {
+                  <app-tryout-owner-pill [name]="vn.node.row.owner" />
+                }
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable c-date"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'dueDate')"
+                (click)="onUltraCellClick($event, vn.node.key, 'dueDate')"
+              >
+                <app-cell-date-editor
+                  [value]="vn.node.row.dueDate"
+                  [editing]="isActiveCell(vn.node.key, 'dueDate')"
+                  (valueChange)="onCellValueChange(vn.node.key, { dueDate: $event })"
+                  (commit)="onCellCommit(vn.node.key, { dueDate: $event })"
+                />
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'status')"
+                (click)="onUltraCellClick($event, vn.node.key, 'status')"
+              >
+                @if (isActiveCell(vn.node.key, 'status')) {
+                  <app-cell-select-editor
+                    [value]="vn.node.row.status"
+                    [options]="ultraStatusOptions"
+                    [editing]="true"
+                    (valueChange)="onCellValueChange(vn.node.key, { status: $event })"
+                    (commit)="onCellCommit(vn.node.key, { status: $event })"
+                  />
+                } @else {
+                  <span class="ultra-cell-plain">{{ vn.node.row.status }}</span>
+                }
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'priority')"
+                (click)="onUltraCellClick($event, vn.node.key, 'priority')"
+              >
+                @if (isActiveCell(vn.node.key, 'priority')) {
+                  <app-cell-select-editor
+                    [value]="vn.node.row.priority"
+                    [options]="ultraPriorityOptions"
+                    [editing]="true"
+                    (valueChange)="onCellValueChange(vn.node.key, { priority: $event })"
+                    (commit)="onCellCommit(vn.node.key, { priority: $event })"
+                  />
+                } @else {
+                  <span class="ultra-cell-plain">{{ vn.node.row.priority }}</span>
+                }
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable c-lkh"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'likelihood')"
+                (click)="onUltraCellClick($event, vn.node.key, 'likelihood')"
+              >
+                @if (isActiveCell(vn.node.key, 'likelihood')) {
+                  <app-cell-status-pill
+                    [value]="vn.node.row.likelihood"
+                    [options]="ultraRatingOptions"
+                    [editing]="true"
+                    (valueChange)="onCellValueChange(vn.node.key, { likelihood: $any($event) })"
+                    (commit)="onCellCommit(vn.node.key, { likelihood: $any($event) })"
+                  />
+                } @else {
+                  <app-tryout-risk-chip
+                    [label]="ratingLabel(vn.node.row.likelihood)"
+                    [tone]="$any(vn.node.row.likelihood)"
+                  />
+                }
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable c-imp"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'impact')"
+                (click)="onUltraCellClick($event, vn.node.key, 'impact')"
+              >
+                @if (isActiveCell(vn.node.key, 'impact')) {
+                  <app-cell-status-pill
+                    [value]="vn.node.row.impact"
+                    [options]="ultraRatingOptions"
+                    [editing]="true"
+                    (valueChange)="onCellValueChange(vn.node.key, { impact: $any($event) })"
+                    (commit)="onCellCommit(vn.node.key, { impact: $any($event) })"
+                  />
+                } @else {
+                  <app-tryout-risk-chip
+                    [label]="ratingLabel(vn.node.row.impact)"
+                    [tone]="$any(vn.node.row.impact)"
+                  />
+                }
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'strategy')"
+                (click)="onUltraCellClick($event, vn.node.key, 'strategy')"
+              >
+                <app-cell-text-inline-editor
+                  [value]="vn.node.row.strategy"
+                  [editing]="isActiveCell(vn.node.key, 'strategy')"
+                  (valueChange)="onCellValueChange(vn.node.key, { strategy: $event })"
+                  (commit)="onCellCommit(vn.node.key, { strategy: $event })"
+                />
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'reviewDate')"
+                (click)="onUltraCellClick($event, vn.node.key, 'reviewDate')"
+              >
+                <app-cell-date-editor
+                  [value]="vn.node.row.reviewDate"
+                  [editing]="isActiveCell(vn.node.key, 'reviewDate')"
+                  (valueChange)="onCellValueChange(vn.node.key, { reviewDate: $event })"
+                  (commit)="onCellCommit(vn.node.key, { reviewDate: $event })"
+                />
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'reviewer')"
+                (click)="onUltraCellClick($event, vn.node.key, 'reviewer')"
+              >
+                @if (isActiveCell(vn.node.key, 'reviewer')) {
+                  <app-cell-user-picker
+                    [value]="vn.node.row.reviewer"
+                    [users]="ultraOwnerUsers"
+                    [editing]="true"
+                    (valueChange)="onCellValueChange(vn.node.key, { reviewer: $event })"
+                    (commit)="onCellCommit(vn.node.key, { reviewer: $event })"
+                  />
+                } @else {
+                  <app-tryout-owner-pill [name]="vn.node.row.reviewer" />
+                }
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'source')"
+                (click)="onUltraCellClick($event, vn.node.key, 'source')"
+              >
+                <app-cell-text-inline-editor
+                  [value]="vn.node.row.source"
+                  [editing]="isActiveCell(vn.node.key, 'source')"
+                  (valueChange)="onCellValueChange(vn.node.key, { source: $event })"
+                  (commit)="onCellCommit(vn.node.key, { source: $event })"
+                />
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable c-notes"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'notes')"
+                (click)="onUltraCellClick($event, vn.node.key, 'notes')"
+              >
+                <app-cell-text-inline-editor
+                  [value]="vn.node.row.notes"
+                  [editing]="isActiveCell(vn.node.key, 'notes')"
+                  (valueChange)="onCellValueChange(vn.node.key, { notes: $event })"
+                  (commit)="onCellCommit(vn.node.key, { notes: $event })"
+                />
+              </div>
+              <div
+                class="ultra-cell ultra-cell-editable"
+                [class.ultra-cell--active]="isActiveCell(vn.node.key, 'referenceId')"
+                (click)="onUltraCellClick($event, vn.node.key, 'referenceId')"
+              >
+                <app-cell-text-inline-editor
+                  [value]="vn.node.row.referenceId"
+                  [editing]="isActiveCell(vn.node.key, 'referenceId')"
+                  (valueChange)="onCellValueChange(vn.node.key, { referenceId: $event })"
+                  (commit)="onCellCommit(vn.node.key, { referenceId: $event })"
+                />
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+    </div>
+    </div>
+  </div>
+</section>

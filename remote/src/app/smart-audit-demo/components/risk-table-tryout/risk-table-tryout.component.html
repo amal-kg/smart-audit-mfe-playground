@@ -1,0 +1,252 @@
+<section class="tryout-wrap">
+  <header class="tryout-head">
+    <h2>High-Performance Tree Table (Tryout)</h2>
+    <p>Virtualized 3-layer tree: main rows -> 4 inner sections -> expandable level-3 details.</p>
+  </header>
+
+  <div class="controls">
+    <label>
+      Main rows
+      <input
+        type="number"
+        min="1"
+        max="15000"
+        [value]="mainRowCount()"
+        (change)="updateMainCount($any($event.target).value)"
+      />
+    </label>
+    <label>
+      Rows / inner section
+      <input
+        type="number"
+        min="0"
+        max="500"
+        [value]="level2RowsPerSection()"
+        (change)="updateLevel2Count($any($event.target).value)"
+      />
+    </label>
+    <label>
+      Rows / level-3 detail
+      <input
+        type="number"
+        min="0"
+        max="200"
+        [value]="level3RowsPerExpandedLevel2()"
+        (change)="updateLevel3Count($any($event.target).value)"
+      />
+    </label>
+    <div class="counter">Visible virtual items: {{ visibleCount() }}</div>
+  </div>
+
+  <div class="main-toolbar">
+    <app-section-search
+      class="main-search"
+      [query]="mainSearch()"
+      placeholder="Search all main rows…"
+      (queryChange)="setMainSearch($event)"
+    />
+    <span class="main-meta">Showing {{ mainFilteredTotal() }} of {{ mainTotal() }} records</span>
+  </div>
+
+  <div class="grid">
+    <div class="header" [ngStyle]="{ 'grid-template-columns': gridTemplateColumns() }">
+      <span class="hcell hcell--drag" aria-hidden="true"></span>
+      <span class="hcell hcell--tree">TREE</span>
+      <span class="hcell hcell--id"
+        >ID<span class="resize" (mousedown)="startResize($event, 'id')"></span
+      ></span>
+      <span class="hcell hcell--name"
+        >NAME<span class="resize" (mousedown)="startResize($event, 'name')"></span
+      ></span>
+      <span class="hcell hcell--type"
+        >TYPE<span class="resize" (mousedown)="startResize($event, 'type')"></span
+      ></span>
+      <span class="hcell hcell--res"
+        >RESIDUAL<span class="resize" (mousedown)="startResize($event, 'res')"></span
+      ></span>
+      <span class="hcell hcell--inh"
+        >INHERENT<span class="resize" (mousedown)="startResize($event, 'inh')"></span
+      ></span>
+      <span class="hcell hcell--dept"
+        >DEPARTMENT<span class="resize" (mousedown)="startResize($event, 'dept')"></span
+      ></span>
+      <span class="hcell hcell--owner"
+        >OWNER<span class="resize" (mousedown)="startResize($event, 'owner')"></span
+      ></span>
+      <span class="hcell hcell--date"
+        >DUE DATE<span class="resize" (mousedown)="startResize($event, 'date')"></span
+      ></span>
+    </div>
+
+    <cdk-virtual-scroll-viewport class="viewport" [itemSize]="viewportRowPx">
+      <div
+        class="row"
+        *cdkVirtualFor="let node of nodes(); trackBy: trackByNode"
+        [ngStyle]="{ 'grid-template-columns': gridTemplateColumns() }"
+        [class.l1]="node.level === 1"
+        [class.l2]="node.level === 2"
+        [class.l3]="node.level === 3"
+        [attr.data-tryout-main-pos]="node.kind === 'main' ? node.mainPos : null"
+        [attr.data-tryout-l2-pos]="node.kind === 'data' && node.level === 2 ? node.l2Pos : null"
+        [attr.data-tryout-l2-sec]="node.kind === 'data' && node.level === 2 ? node.l2SecKey : null"
+        [attr.data-tryout-l3-pos]="node.kind === 'data' && node.level === 3 ? node.l3Pos : null"
+        [attr.data-tryout-l3-sec]="node.kind === 'data' && node.level === 3 ? node.l3SecKey : null"
+      >
+        <div class="c-drag">
+          @if (node.kind === 'main') {
+            <button
+              type="button"
+              class="grip"
+              [disabled]="!!mainSearch().trim()"
+              [attr.title]="mainSearch().trim() ? 'Clear search to reorder' : 'Drag to reorder'"
+              (mousedown)="onMainGripDown($event, node.mainPos)"
+            >
+              ⋮⋮
+            </button>
+          } @else if (node.kind === 'data' && node.level === 2) {
+            <button
+              type="button"
+              class="grip grip--small"
+              [disabled]="!!(sectionSearch()[node.l2SecKey!] ?? '').trim()"
+              [attr.title]="
+                (sectionSearch()[node.l2SecKey!] ?? '').trim()
+                  ? 'Clear section search to reorder'
+                  : 'Drag to reorder'
+              "
+              (mousedown)="
+                onL2GripDown($event, node.l2SecKey!, node.l2Pos!, level2RowsPerSection())
+              "
+            >
+              ⋮⋮
+            </button>
+          } @else if (node.kind === 'data' && node.level === 3) {
+            <button
+              type="button"
+              class="grip grip--small"
+              [disabled]="!!(level3Search()[node.l3SecKey!] ?? '').trim()"
+              [attr.title]="
+                (level3Search()[node.l3SecKey!] ?? '').trim()
+                  ? 'Clear detail search to reorder'
+                  : 'Drag to reorder'
+              "
+              (mousedown)="
+                onL3GripDown(
+                  $event,
+                  node.l3SecKey!,
+                  node.l3Pos!,
+                  level3RowsPerExpandedLevel2()
+                )
+              "
+            >
+              ⋮⋮
+            </button>
+          }
+        </div>
+
+        <div class="c-tree">
+          @if (node.kind === 'main') {
+            <button type="button" class="exp" (click)="toggleMain(node.row.id)">
+              {{ isMainExpanded(node.row.id) ? '▾' : '▸' }}
+            </button>
+          } @else if (node.kind === 'section') {
+            @if (node.level === 2) {
+              <button
+                type="button"
+                class="exp"
+                (click)="toggleSection(node.parentMainId, node.sectionId)"
+              >
+                {{ isSectionExpanded(node.parentMainId, node.sectionId) ? '▾' : '▸' }}
+              </button>
+            } @else {
+              @if (node.parentRowId) {
+                <button
+                  type="button"
+                  class="exp exp--small"
+                  (click)="toggleLevel3Section(node.parentMainId, node.sectionId, node.parentRowId)"
+                >
+                  {{
+                    isLevel3SectionExpanded(node.parentMainId, node.sectionId, node.parentRowId)
+                      ? '▾'
+                      : '▸'
+                  }}
+                </button>
+              } @else {
+                <span class="dot"></span>
+              }
+            }
+          } @else {
+            @if (node.level === 2) {
+              <button
+                type="button"
+                class="exp exp--small"
+                (click)="toggleLevel2(node.parentMainId, node.parentSectionId, node.row.id)"
+              >
+                {{
+                  isLevel2Expanded(node.parentMainId, node.parentSectionId, node.row.id)
+                    ? '▾'
+                    : '▸'
+                }}
+              </button>
+            } @else {
+              <span class="dot dot--small"></span>
+            }
+          }
+        </div>
+
+        @if (node.kind === 'section') {
+          <div
+            class="section-row"
+            [class.section-row--l3]="node.level === 3"
+            [attr.data-section]="node.sectionId"
+          >
+            <span class="section-title">{{ node.title }}</span>
+            @if (node.level === 2) {
+              <div class="section-search-wrap">
+                <app-section-search
+                  [query]="sectionSearch()[sectionKey(node.parentMainId, node.sectionId)] ?? ''"
+                  placeholder="Search this section…"
+                  (queryChange)="setSectionSearch(sectionKey(node.parentMainId, node.sectionId), $event)"
+                />
+              </div>
+            } @else if (node.parentRowId) {
+              <div class="section-search-wrap">
+                <app-section-search
+                  [query]="
+                    level3Search()[
+                      level3SectionKey(node.parentMainId, node.sectionId, node.parentRowId)
+                    ] ?? ''
+                  "
+                  placeholder="Search details…"
+                  (queryChange)="
+                    setLevel3Search(
+                      level3SectionKey(node.parentMainId, node.sectionId, node.parentRowId),
+                      $event
+                    )
+                  "
+                />
+              </div>
+            }
+            <span class="section-count">{{ node.count }}</span>
+          </div>
+        } @else {
+          <span class="c-id">{{ node.row.id }}</span>
+          <span class="c-name">{{ node.row.name }}</span>
+          <span class="c-type">
+            <app-tryout-risk-chip [label]="node.row.type" [tone]="node.row.type" />
+          </span>
+          <span class="c-res">
+            <app-tryout-risk-chip [label]="node.row.residual" [tone]="node.row.residual" />
+          </span>
+          <span class="c-inh">
+            <app-tryout-risk-chip [label]="node.row.inherent" [tone]="node.row.inherent" />
+          </span>
+          <span class="c-dept">{{ node.row.department }}</span>
+          <span class="c-owner">
+            <app-tryout-owner-pill [name]="node.row.owner" />
+          </span>
+          <span class="c-date">{{ node.row.dueDate }}</span>
+        }
+      </div>
+    </cdk-virtual-scroll-viewport>
+  </div>
+</section>

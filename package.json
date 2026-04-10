@@ -4,9 +4,10 @@
   "private": true,
   "description": "Native Federation host + remote to test @smart-audit/* libraries (Angular 21).",
   "scripts": {
-    "install:all": "npm install --prefix host && npm install --prefix remote",
+    "install:all": "npm install --prefix host && npm install --prefix remote && npm install --prefix api-server",
     "start:remote": "npm run start --prefix remote",
     "start:host": "npm run start --prefix host",
+    "start:api": "npm run start --prefix api-server",
     "build:host": "npm run build --prefix host",
     "build:remote": "npm run build --prefix remote"
   }

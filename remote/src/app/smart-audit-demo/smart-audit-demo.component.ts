@@ -6,21 +6,34 @@ import {
   ElementRef,
   HostListener,
   inject,
+  OnInit,
   signal,
   TemplateRef,
   viewChild,
 } from '@angular/core';
-import type {
-  MainGroupByColumnId,
-  MainRowData,
-  NestedSectionId,
-  NestedSectionTemplate,
-  OptionsPool,
-  RowData,
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { RiskTableApiService } from './services/risk-table-api.service';
+import {
+  level3ParentKey,
+  type Level3SectionId,
+  type Level3SectionTemplate,
+  type MainGroupByColumnId,
+  type MainRowData,
+  type NestedSectionId,
+  type NestedSectionTemplate,
+  type OptionsPool,
+  type RowData,
+  type TableSchema,
 } from './models/risk-table.models';
+import { LEVEL3_SECTION_TEMPLATES } from './mock-api/risk-table.schema';
 import { buildNestedSectionFloatInnerHtml } from './utils/nested-section-drag.util';
 import { RiskTableDemoStore } from './state/risk-table-demo.store';
 import { DynamicRiskTableComponent } from './components/dynamic-risk-table/dynamic-risk-table.component';
+import { DynamicRiskTableTanstackComponent } from './components/dynamic-risk-table-tanstack/dynamic-risk-table-tanstack.component';
+import { RiskTableExperimentComponent } from './components/risk-table-experiment/risk-table-experiment.component';
+import { RiskTableTryoutComponent } from './components/risk-table-tryout/risk-table-tryout.component';
+import { RiskTableUltraComponent } from './components/risk-table-ultra/risk-table-ultra.component';
 import { TableSectionPanelComponent } from './components/table-section-panel/table-section-panel.component';
 import { SectionSearchComponent } from './atoms/section-search/section-search.component';
 import { AddRowLinkComponent } from './atoms/add-row-link/add-row-link.component';
@@ -53,6 +66,10 @@ export interface MainGroupSectionView {
   standalone: true,
   imports: [
     DynamicRiskTableComponent,
+    DynamicRiskTableTanstackComponent,
+    RiskTableExperimentComponent,
+    RiskTableTryoutComponent,
+    RiskTableUltraComponent,
     TableSectionPanelComponent,
     SectionSearchComponent,
     AddRowLinkComponent,
@@ -62,12 +79,32 @@ export interface MainGroupSectionView {
   ],
   templateUrl: './smart-audit-demo.component.html',
   styleUrl: './smart-audit-demo.component.scss',
+  /**
+   * Required when this component is exposed via native federation — the host does not use the
+   * remote `bootstrapApplication` providers.
+   */
   providers: [RiskTableDemoStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SmartAuditDemoComponent {
+export class SmartAuditDemoComponent implements OnInit {
+  /**
+   * Main register: classic full DOM vs TanStack virtual vs Axi-style experiment vs tryout sandbox.
+   * Nested sub-tables use TanStack when row count ≥ `nestedVirtualMinRows` on the panel.
+   */
+  readonly riskDemoMode = signal<'classic' | 'tanstack' | 'experiment' | 'tryout' | 'ultra'>('ultra');
+
+  /**
+   * True while the first remote risk-table page is loading (when `riskTableApiBaseUrl` is set).
+   * Shows Syncfusion-style skeleton on classic + TanStack main tables.
+   */
+  readonly remoteMainTableLoading = signal(!!environment.riskTableApiBaseUrl?.trim());
+
+  /** Scroll nested virtual/classic table so a newly added row is visible before focusing a cell. */
+  readonly pendingScrollToNestedRowId = signal<string | null>(null);
+
   readonly store = inject(RiskTableDemoStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly riskTableApi = inject(RiskTableApiService);
 
   private pointerUnsub: (() => void) | null = null;
   private floatEl: HTMLDivElement | null = null;
@@ -85,6 +122,10 @@ export class SmartAuditDemoComponent {
   } | null>(null);
 
   readonly nestedPanelsTpl = viewChild<TemplateRef<{ $implicit: RowData }>>('nestedPanels');
+  readonly level3PanelsTpl = viewChild<TemplateRef<{ $implicit: RowData }>>('level3Panels');
+
+  /** Template binding for third-level parent key helper. */
+  readonly level3Key = level3ParentKey;
   readonly groupByWrapRef = viewChild<ElementRef<HTMLElement>>('groupByWrap');
 
   readonly page = this.store.page;
@@ -130,6 +171,19 @@ export class SmartAuditDemoComponent {
     this.destroyRef.onDestroy(() => this.cancelNestedSectionDrag());
   }
 
+  ngOnInit(): void {
+    const base = environment.riskTableApiBaseUrl?.trim();
+    if (!base) {
+      return;
+    }
+    firstValueFrom(this.riskTableApi.getPage(environment.riskTableApiDefaultMainRows))
+      .then((page) => this.store.hydrateFromRemote(page))
+      .catch((err) => {
+        console.error('[RiskTable] Remote page load failed; using embedded mock.', err);
+      })
+      .finally(() => this.remoteMainTableLoading.set(false));
+  }
+
   @HostListener('document:pointerdown', ['$event'])
   onDocumentPointerDown(ev: PointerEvent): void {
     if (!this.groupByMenuOpen()) return;
@@ -153,11 +207,50 @@ export class SmartAuditDemoComponent {
       !a ||
       a.scope !== 'nested' ||
       a.mainRowId !== mainRowId ||
-      a.sectionId !== sectionId
+      a.sectionId !== sectionId ||
+      a.parentNestedRowId != null ||
+      a.level3SectionId != null
     ) {
       return null;
     }
     return { rowId: a.rowId, columnId: a.columnId };
+  }
+
+  level3ActiveEdit(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+  ): { rowId: string; columnId: string } | null {
+    const a = this.store.activeEdit();
+    if (
+      !a ||
+      a.scope !== 'nested' ||
+      a.mainRowId !== mainRowId ||
+      a.sectionId !== level2SectionId ||
+      a.parentNestedRowId !== parentNestedRowId ||
+      a.level3SectionId !== level3SectionId
+    ) {
+      return null;
+    }
+    return { rowId: a.rowId, columnId: a.columnId };
+  }
+
+  orderedNestedSectionsLevel3(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    nestedRow: RowData,
+  ): Level3SectionTemplate[] {
+    const pk = level3ParentKey(mainRowId, level2SectionId, nestedRow.id);
+    const ids = this.store.nestedSectionOrderForLevel3(pk);
+    return ids.map((id) => LEVEL3_SECTION_TEMPLATES.find((t) => t.id === id)!);
+  }
+
+  schemaForNestedRowAtLevel3(nestedRow: RowData, sectionId: Level3SectionId): TableSchema {
+    return (
+      nestedRow.nested?.[sectionId]?.schema ??
+      LEVEL3_SECTION_TEMPLATES.find((t) => t.id === sectionId)!.schema
+    );
   }
 
   schemaForRow(mainRow: RowData, sectionId: NestedSectionId) {
@@ -418,14 +511,34 @@ export class SmartAuditDemoComponent {
     this.store.expandMainRow(ev.rowId);
     this.store.setNestedSectionPanelOpen(ev.rowId, ev.sectionId, true);
     const newId = this.store.addNestedRow(ev.rowId, ev.sectionId);
-    if (newId && ev.sectionId === 'subRisks') {
+    if (!newId) return;
+    const focusColumnId = this.nestedQuickAddFocusColumn(ev.sectionId);
+    if (!focusColumnId) return;
+    this.pendingScrollToNestedRowId.set(newId);
+    setTimeout(() => this.pendingScrollToNestedRowId.set(null), 1200);
+    // After pending scroll (rAF in table-section-panel), focus the new cell — avoid racing virtual mount.
+    setTimeout(() => {
       this.store.setActiveEdit({
         scope: 'nested',
         mainRowId: ev.rowId,
         sectionId: ev.sectionId,
         rowId: newId,
-        columnId: 'name',
+        columnId: focusColumnId,
       });
+    }, 48);
+  }
+
+  /** First editable “title” column to focus after quick-add (+ menu) for each nested section. */
+  private nestedQuickAddFocusColumn(sectionId: NestedSectionId): string | null {
+    switch (sectionId) {
+      case 'subRisks':
+      case 'controls':
+      case 'mitigationPlan':
+        return 'name';
+      case 'cause':
+        return 'description';
+      default:
+        return null;
     }
   }
 
@@ -463,12 +576,16 @@ export class SmartAuditDemoComponent {
   onNestedAddRow(mainRowId: string, sectionId: NestedSectionId): void {
     const newId = this.store.addNestedRow(mainRowId, sectionId);
     if (!newId) return;
-    this.store.setActiveEdit({
-      scope: 'nested',
-      mainRowId,
-      sectionId,
-      rowId: newId,
-      columnId: 'name',
+    this.pendingScrollToNestedRowId.set(newId);
+    setTimeout(() => this.pendingScrollToNestedRowId.set(null), 1200);
+    queueMicrotask(() => {
+      this.store.setActiveEdit({
+        scope: 'nested',
+        mainRowId,
+        sectionId,
+        rowId: newId,
+        columnId: 'name',
+      });
     });
   }
 
@@ -487,6 +604,122 @@ export class SmartAuditDemoComponent {
     ev: { rowId: string; selected: boolean },
   ): void {
     this.store.toggleSelectNested(mainRowId, sectionId, ev.rowId, ev.selected);
+  }
+
+  onToggleLevel3Parent(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    nestedRowId: string,
+  ): void {
+    this.store.toggleExpandLevel3Parent(mainRowId, level2SectionId, nestedRowId);
+  }
+
+  onLevel3CellActivate(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+    ev: { rowId: string; columnId: string },
+  ): void {
+    this.store.setActiveEdit({
+      scope: 'nested',
+      mainRowId,
+      sectionId: level2SectionId,
+      rowId: ev.rowId,
+      columnId: ev.columnId,
+      parentNestedRowId,
+      level3SectionId,
+    });
+  }
+
+  onLevel3CellValueChange(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+    ev: { rowId: string; columnId: string; value: unknown },
+  ): void {
+    this.store.updateLevel3Cell(
+      mainRowId,
+      level2SectionId,
+      parentNestedRowId,
+      level3SectionId,
+      ev.rowId,
+      ev.columnId,
+      ev.value,
+    );
+  }
+
+  onLevel3CellCommit(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+    ev: { rowId: string; columnId: string; value: unknown },
+  ): void {
+    this.store.updateLevel3Cell(
+      mainRowId,
+      level2SectionId,
+      parentNestedRowId,
+      level3SectionId,
+      ev.rowId,
+      ev.columnId,
+      ev.value,
+    );
+    this.store.setActiveEdit(null);
+  }
+
+  onLevel3AddRow(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+  ): void {
+    const newId = this.store.addLevel3Row(
+      mainRowId,
+      level2SectionId,
+      parentNestedRowId,
+      level3SectionId,
+    );
+    if (!newId) return;
+    const focusCol =
+      LEVEL3_SECTION_TEMPLATES.find((t) => t.id === level3SectionId)?.schema.columns[0]?.id ??
+      'action';
+    this.pendingScrollToNestedRowId.set(newId);
+    setTimeout(() => this.pendingScrollToNestedRowId.set(null), 1200);
+    setTimeout(() => {
+      this.store.setActiveEdit({
+        scope: 'nested',
+        mainRowId,
+        sectionId: level2SectionId,
+        rowId: newId,
+        columnId: focusCol,
+        parentNestedRowId,
+        level3SectionId,
+      });
+    }, 48);
+  }
+
+  onLevel3ToggleSelectAll(
+    mainRowId: string,
+    level2SectionId: NestedSectionId,
+    parentNestedRowId: string,
+    level3SectionId: Level3SectionId,
+    selected: boolean,
+  ): void {
+    const pk = level3ParentKey(mainRowId, level2SectionId, parentNestedRowId);
+    const ids = this.store
+      .filteredLevel3Rows(mainRowId, level2SectionId, parentNestedRowId, level3SectionId)
+      .map((r) => r.id);
+    this.store.selectAllLevel3Visible(pk, level3SectionId, ids, selected);
+  }
+
+  onLevel3ToggleRowSelect(
+    parentKey: string,
+    level3SectionId: Level3SectionId,
+    ev: { rowId: string; selected: boolean },
+  ): void {
+    this.store.toggleSelectLevel3(parentKey, level3SectionId, ev.rowId, ev.selected);
   }
 
   toolbarCreate(): void {

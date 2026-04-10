@@ -1,0 +1,42 @@
+<div
+  class="risk-sk-body"
+  [style.height.px]="totalHeightPx()"
+  [style.minHeight.px]="totalHeightPx()"
+>
+  @for (i of rowIndexes(); track i) {
+    <div
+      class="risk-sk-row"
+      [style.grid-template-columns]="gridTemplateColumns()"
+      [style.height.px]="rowHeightPx()"
+      [style.transform]="'translateY(' + translateY(i) + 'px)'"
+    >
+      @if (showLeadColumns()) {
+        <div class="risk-sk-cell risk-sk-cell--lead">
+          <span class="risk-sk-pill risk-sk-pill--dot"></span>
+        </div>
+        <div class="risk-sk-cell risk-sk-cell--lead">
+          <span class="risk-sk-pill risk-sk-pill--tiny"></span>
+        </div>
+        <div class="risk-sk-cell risk-sk-cell--lead">
+          <span class="risk-sk-pill risk-sk-pill--tiny"></span>
+        </div>
+      }
+      @for (col of schema().columns; track col.id; let ci = $index) {
+        <div class="risk-sk-cell risk-sk-cell--data">
+          <span
+            class="risk-sk-pill risk-sk-pill--bar"
+            [class.risk-sk-pill--wide]="schema().columns.length === 1 || ci === 0"
+            [class.risk-sk-pill--mid]="
+              schema().columns.length > 1 &&
+              ci > 0 &&
+              ci < schema().columns.length - 1
+            "
+            [class.risk-sk-pill--narrow]="
+              schema().columns.length > 1 && ci === schema().columns.length - 1
+            "
+          ></span>
+        </div>
+      }
+    </div>
+  }
+</div>

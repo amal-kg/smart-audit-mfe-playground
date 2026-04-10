@@ -2,6 +2,16 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.4.
 
+## Risk table API (remote data)
+
+The app can load `RiskTablePageConfig` from a REST API instead of the embedded mock.
+
+- **Localhost** (`http://localhost:…` or `127.0.0.1`): `environment.ts` defaults `riskTableApiBaseUrl` to `http://localhost:4100` so the request still runs when the remote MFE is built without `environment.development.ts` replacement (e.g. native federation host). Start the API: `npm run start:api` (see `../api-server/README.md`).
+- **Development build** with file replacement: `environment.development.ts` also sets the same URL and `production: false`.
+- **Deployed production** (real hostname): default base URL is empty → embedded mock unless you set `riskTableApiBaseUrl` in your prod env file.
+
+Optional query size: `riskTableApiDefaultMainRows` is sent as the `mainRows` query parameter when the app loads from the API.
+
 ## Development server
 
 To start a local development server, run:

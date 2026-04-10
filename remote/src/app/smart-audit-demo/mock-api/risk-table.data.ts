@@ -1,17 +1,126 @@
 import type { MainRowData, RiskTablePageConfig, RowData } from '../models/risk-table.models';
-import { MAIN_TABLE_SCHEMA, NESTED_SECTION_TEMPLATES } from './risk-table.schema';
-
-let idSeq = 33700;
-const MAIN_ROW_COUNT = 100;
-/** First main row: Sub Risks section row count */
-const FIRST_ROW_SUB_RISK_COUNT = 10;
-const LARGE_CONTROL_COUNT = 2000;
+import { LEVEL3_SECTION_TEMPLATES, MAIN_TABLE_SCHEMA, NESTED_SECTION_TEMPLATES } from './risk-table.schema';
 
 const SUB_VARIATION = ['Access control', 'Process gap', 'Vendor risk', 'Data integrity', 'Policy drift'] as const;
+const SUB_OWNERS = ['u1', 'u2', 'u3', 'u4'] as const;
+
+/** Follow-up actions rows for load testing (schema: FOLLOW_UP_ACTIONS_SCHEMA). */
+export function generateFollowUpRows(count: number, subRiskRowId: string): RowData[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `${subRiskRowId}-fu-${i + 1}`,
+    values: {
+      action: `Follow-up ${i + 1} — ${SUB_VARIATION[i % SUB_VARIATION.length]}`,
+      assignee: SUB_OWNERS[i % SUB_OWNERS.length],
+      dueDate: `2026-${String((i % 12) + 1).padStart(2, '0')}-15`,
+    },
+  }));
+}
+
+/** Small L3 samples for sub-risk rows 2–3 (1-based display). */
+function level3SmallSamples(r: RowData): RowData['nested'] {
+  return {
+    followUpActions: {
+      schema: LEVEL3_SECTION_TEMPLATES[0].schema,
+      rows: [
+        {
+          id: `${r.id}-fu-1`,
+          values: {
+            action: 'Confirm control mapping with owner',
+            assignee: 'u1',
+            dueDate: '2026-05-15',
+          },
+        },
+        {
+          id: `${r.id}-fu-2`,
+          values: {
+            action: 'Schedule follow-up review',
+            assignee: 'u2',
+            dueDate: '2026-06-01',
+          },
+        },
+      ],
+    },
+    supportingNotes: {
+      schema: LEVEL3_SECTION_TEMPLATES[1].schema,
+      rows: [
+        {
+          id: `${r.id}-sn-1`,
+          values: {
+            summary: 'Screenshot of policy exception stored in shared drive.',
+            owner: 'u3',
+            recordedOn: '2026-03-10',
+          },
+        },
+        {
+          id: `${r.id}-sn-2`,
+          values: {
+            summary: 'Email thread with vendor acknowledged.',
+            owner: 'u1',
+            recordedOn: '2026-03-12',
+          },
+        },
+      ],
+    },
+  };
+}
+
+/**
+ * First sub-risk row: large Follow-up actions table; rows 2–3: small L3 demos; rest: no L3.
+ */
+function attachLevel3ToFirstMainSubRisks(rows: RowData[], followUpCount: number): RowData[] {
+  return rows.map((r, idx) => {
+    if (idx === 0) {
+      return {
+        ...r,
+        nested: {
+          followUpActions: {
+            schema: LEVEL3_SECTION_TEMPLATES[0].schema,
+            rows: generateFollowUpRows(followUpCount, r.id),
+          },
+          supportingNotes: {
+            schema: LEVEL3_SECTION_TEMPLATES[1].schema,
+            rows: [
+              {
+                id: `${r.id}-sn-1`,
+                values: {
+                  summary: 'Primary sub-risk: supporting note sample.',
+                  owner: 'u3',
+                  recordedOn: '2026-03-10',
+                },
+              },
+              {
+                id: `${r.id}-sn-2`,
+                values: {
+                  summary: 'Second note for the row with large follow-up list.',
+                  owner: 'u1',
+                  recordedOn: '2026-03-12',
+                },
+              },
+            ],
+          },
+        },
+      };
+    }
+    if (idx === 1 || idx === 2) {
+      return { ...r, nested: level3SmallSamples(r) };
+    }
+    return r;
+  });
+}
+
+let idSeq = 33700;
+/** Default main grid size for embedded demo + API when `mainRows` is omitted. */
+const MAIN_ROW_COUNT = 2000;
+/** First main row: Sub Risks inner table row count */
+const FIRST_ROW_SUB_RISK_COUNT = 2000;
+/** Follow-up actions (L3) row count for the first sub-risk under the first main row */
+const FIRST_SUB_RISK_FOLLOW_UP_COUNT = 500;
+/** Controls nested table size on first main row (keep moderate for expand load time) */
+const LARGE_CONTROL_COUNT = 400;
+
 const SUB_RISK_TYPES = ['operational', 'financial', 'compliance', 'technology'] as const;
 const SUB_RATINGS = ['low', 'medium', 'high', 'critical'] as const;
 const SUB_DEPTS = ['hr', 'finance', 'it', 'legal'] as const;
-const SUB_OWNERS = ['u1', 'u2', 'u3', 'u4'] as const;
 
 /** 10+ sample sub-risk rows for demo (schema-aligned). */
 export function generateSubRiskRows(count: number, parentCode: string): RowData[] {
@@ -87,7 +196,10 @@ function generateMainRows(count: number): MainRowData[] {
           ? {
               subRisks: {
                 schema: NESTED_SECTION_TEMPLATES[0].schema,
-                rows: generateSubRiskRows(FIRST_ROW_SUB_RISK_COUNT, code),
+                rows: attachLevel3ToFirstMainSubRisks(
+                  generateSubRiskRows(FIRST_ROW_SUB_RISK_COUNT, code),
+                  FIRST_SUB_RISK_FOLLOW_UP_COUNT,
+                ),
               },
               controls: {
                 schema: NESTED_SECTION_TEMPLATES[1].schema,
@@ -131,19 +243,25 @@ function generateMainRows(count: number): MainRowData[] {
   });
 }
 
-/** Simulated GET /api/risk-table/page response */
-export const DEMO_RISK_TABLE_PAGE: RiskTablePageConfig = {
-  tabs: [
-    { id: 'all', label: 'All Risks', count: MAIN_ROW_COUNT },
-    { id: 'draft', label: 'Draft', count: 4 },
-  ],
-  activeTabId: 'all',
-  viewOptions: [{ id: 'default', label: 'Default' }],
-  activeViewId: 'default',
-  mainSchema: MAIN_TABLE_SCHEMA,
-  nestedSectionTemplates: NESTED_SECTION_TEMPLATES,
-  mainRows: generateMainRows(MAIN_ROW_COUNT),
-};
+/** Builds a full page config (same shape as GET /api/risk-table/page). */
+export function buildRiskTablePageConfig(mainRowCount: number): RiskTablePageConfig {
+  const count = Math.max(1, Math.floor(mainRowCount));
+  return {
+    tabs: [
+      { id: 'all', label: 'All Risks', count: count },
+      { id: 'draft', label: 'Draft', count: Math.min(4, count) },
+    ],
+    activeTabId: 'all',
+    viewOptions: [{ id: 'default', label: 'Default' }],
+    activeViewId: 'default',
+    mainSchema: MAIN_TABLE_SCHEMA,
+    nestedSectionTemplates: NESTED_SECTION_TEMPLATES,
+    mainRows: generateMainRows(count),
+  };
+}
+
+/** Simulated GET /api/risk-table/page response (local default when no API base URL). */
+export const DEMO_RISK_TABLE_PAGE: RiskTablePageConfig = buildRiskTablePageConfig(MAIN_ROW_COUNT);
 
 export function createEmptyMainRow(): MainRowData {
   return row({

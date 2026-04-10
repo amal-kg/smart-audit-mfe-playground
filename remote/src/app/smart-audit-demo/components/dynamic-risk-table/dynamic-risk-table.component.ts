@@ -21,6 +21,7 @@ import type {
   TableSchema,
 } from '../../models/risk-table.models';
 import { DynamicRiskRowComponent } from '../dynamic-risk-row/dynamic-risk-row.component';
+import { RiskGridSkeletonBodyComponent } from '../risk-grid-skeleton-body/risk-grid-skeleton-body.component';
 import {
   applyRiskDragFloatShellStyles,
   buildRowDragFloatTableHtml,
@@ -53,7 +54,7 @@ function defaultPxForColumn(c: ColumnSchema): number {
 @Component({
   selector: 'app-dynamic-risk-table',
   standalone: true,
-  imports: [DynamicRiskRowComponent, NgTemplateOutlet, NgStyle],
+  imports: [DynamicRiskRowComponent, NgTemplateOutlet, NgStyle, RiskGridSkeletonBodyComponent],
   templateUrl: './dynamic-risk-table.component.html',
   styleUrl: './dynamic-risk-table.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +68,9 @@ export class DynamicRiskTableComponent {
 
   readonly scrollHostRef = viewChild<ElementRef<HTMLElement>>('scrollHost');
   readonly mirrorHostRef = viewChild<ElementRef<HTMLElement>>('mirrorH');
+
+  /** Full grid body skeleton (e.g. remote page load) — replaces body rows until cleared. */
+  readonly showBodySkeleton = input(false);
 
   /** Fixed bottom bar synced to `.risk-grid-scroll` — use on long main tables only. */
   readonly enableViewportHScrollMirror = input(false);
@@ -177,6 +181,9 @@ export class DynamicRiskTableComponent {
   readonly selectedIds = input<Record<string, boolean>>({});
 
   readonly rowExpandTemplate = input<TemplateRef<{ $implicit: RowData }> | null>(null);
+
+  /** Merged with `{ $implicit: row }` for each expanded row (e.g. parent ids for nested templates). */
+  readonly rowExpandTemplateContext = input<Record<string, unknown>>({});
 
   readonly enableRowReorder = input(false);
 
@@ -307,6 +314,10 @@ export class DynamicRiskTableComponent {
 
   isRowSelected(rowId: string): boolean {
     return !!this.selectedIds()[rowId];
+  }
+
+  expandOutletContext(row: RowData): { $implicit: RowData } & Record<string, unknown> {
+    return { $implicit: row, ...this.rowExpandTemplateContext() };
   }
 
   onGripPointerDown(ev: MouseEvent, row: RowData): void {

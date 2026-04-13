@@ -229,22 +229,127 @@
             <span class="section-count">{{ node.count }}</span>
           </div>
         } @else {
-          <span class="c-id">{{ node.row.id }}</span>
-          <span class="c-name">{{ node.row.name }}</span>
-          <span class="c-type">
-            <app-tryout-risk-chip [label]="node.row.type" [tone]="node.row.type" />
-          </span>
-          <span class="c-res">
-            <app-tryout-risk-chip [label]="node.row.residual" [tone]="node.row.residual" />
-          </span>
-          <span class="c-inh">
-            <app-tryout-risk-chip [label]="node.row.inherent" [tone]="node.row.inherent" />
-          </span>
-          <span class="c-dept">{{ node.row.department }}</span>
-          <span class="c-owner">
-            <app-tryout-owner-pill [name]="node.row.owner" />
-          </span>
-          <span class="c-date">{{ node.row.dueDate }}</span>
+          <div
+            class="tryout-cell-editable c-id"
+            [class.tryout-cell--active]="isActiveCell(node.key, 'id')"
+            (click)="onTryoutCellClick($event, node.key, 'id')"
+          >
+            <app-cell-text-inline-editor
+              [value]="node.row.id"
+              [editing]="isActiveCell(node.key, 'id')"
+              (valueChange)="onCellValueChange(node.key, { id: $event })"
+              (commit)="onCellCommit(node.key, { id: $event })"
+            />
+          </div>
+          <div
+            class="tryout-cell-editable c-name"
+            [class.tryout-cell--active]="isActiveCell(node.key, 'name')"
+            (click)="onTryoutCellClick($event, node.key, 'name')"
+          >
+            <app-cell-text-inline-editor
+              [value]="node.row.name"
+              [editing]="isActiveCell(node.key, 'name')"
+              (valueChange)="onCellValueChange(node.key, { name: $event })"
+              (commit)="onCellCommit(node.key, { name: $event })"
+            />
+          </div>
+          <div
+            class="tryout-cell-editable c-type"
+            [class.tryout-cell--active]="isActiveCell(node.key, 'type')"
+            (click)="onTryoutCellClick($event, node.key, 'type')"
+          >
+            @if (isActiveCell(node.key, 'type')) {
+              <app-cell-label-pill
+                [value]="node.row.type"
+                [options]="tryoutRiskTypeOptions"
+                [editing]="true"
+                (valueChange)="onCellValueChange(node.key, { type: $any($event) })"
+                (commit)="onCellCommit(node.key, { type: $any($event) })"
+              />
+            } @else {
+              <app-tryout-risk-chip [label]="typeLabel(node.row.type)" [tone]="node.row.type" />
+            }
+          </div>
+          <div
+            class="tryout-cell-editable c-res"
+            [class.tryout-cell--active]="isActiveCell(node.key, 'residual')"
+            (click)="onTryoutCellClick($event, node.key, 'residual')"
+          >
+            @if (isActiveCell(node.key, 'residual')) {
+              <app-cell-status-pill
+                [value]="node.row.residual"
+                [options]="tryoutRatingOptions"
+                [editing]="true"
+                (valueChange)="onCellValueChange(node.key, { residual: $any($event) })"
+                (commit)="onCellCommit(node.key, { residual: $any($event) })"
+              />
+            } @else {
+              <app-tryout-risk-chip [label]="ratingLabel(node.row.residual)" [tone]="node.row.residual" />
+            }
+          </div>
+          <div
+            class="tryout-cell-editable c-inh"
+            [class.tryout-cell--active]="isActiveCell(node.key, 'inherent')"
+            (click)="onTryoutCellClick($event, node.key, 'inherent')"
+          >
+            @if (isActiveCell(node.key, 'inherent')) {
+              <app-cell-status-pill
+                [value]="node.row.inherent"
+                [options]="tryoutRatingOptions"
+                [editing]="true"
+                (valueChange)="onCellValueChange(node.key, { inherent: $any($event) })"
+                (commit)="onCellCommit(node.key, { inherent: $any($event) })"
+              />
+            } @else {
+              <app-tryout-risk-chip [label]="ratingLabel(node.row.inherent)" [tone]="node.row.inherent" />
+            }
+          </div>
+          <div
+            class="tryout-cell-editable c-dept"
+            [class.tryout-cell--active]="isActiveCell(node.key, 'department')"
+            (click)="onTryoutCellClick($event, node.key, 'department')"
+          >
+            @if (isActiveCell(node.key, 'department')) {
+              <app-cell-select-editor
+                [value]="node.row.department"
+                [options]="tryoutDepartmentOptions"
+                [editing]="true"
+                (valueChange)="onCellValueChange(node.key, { department: $event })"
+                (commit)="onCellCommit(node.key, { department: $event })"
+              />
+            } @else {
+              <span class="tryout-cell-plain">{{ node.row.department }}</span>
+            }
+          </div>
+          <div
+            class="tryout-cell-editable c-owner"
+            [class.tryout-cell--active]="isActiveCell(node.key, 'owner')"
+            (click)="onTryoutCellClick($event, node.key, 'owner')"
+          >
+            @if (isActiveCell(node.key, 'owner')) {
+              <app-cell-user-picker
+                [value]="node.row.owner"
+                [users]="tryoutOwnerUsers"
+                [editing]="true"
+                (valueChange)="onCellValueChange(node.key, { owner: $event })"
+                (commit)="onCellCommit(node.key, { owner: $event })"
+              />
+            } @else {
+              <app-tryout-owner-pill [name]="node.row.owner" />
+            }
+          </div>
+          <div
+            class="tryout-cell-editable c-date"
+            [class.tryout-cell--active]="isActiveCell(node.key, 'dueDate')"
+            (click)="onTryoutCellClick($event, node.key, 'dueDate')"
+          >
+            <app-cell-date-editor
+              [value]="node.row.dueDate"
+              [editing]="isActiveCell(node.key, 'dueDate')"
+              (valueChange)="onCellValueChange(node.key, { dueDate: $event })"
+              (commit)="onCellCommit(node.key, { dueDate: $event })"
+            />
+          </div>
         }
       </div>
     </cdk-virtual-scroll-viewport>

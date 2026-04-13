@@ -110,13 +110,24 @@ function attachLevel3ToFirstMainSubRisks(rows: RowData[], followUpCount: number)
 
 let idSeq = 33700;
 /** Default main grid size for embedded demo + API when `mainRows` is omitted. */
-const MAIN_ROW_COUNT = 2000;
+const MAIN_ROW_COUNT = 500;
 /** First main row: Sub Risks inner table row count */
-const FIRST_ROW_SUB_RISK_COUNT = 2000;
+const FIRST_ROW_SUB_RISK_COUNT = 500;
 /** Follow-up actions (L3) row count for the first sub-risk under the first main row */
 const FIRST_SUB_RISK_FOLLOW_UP_COUNT = 500;
-/** Controls nested table size on first main row (keep moderate for expand load time) */
-const LARGE_CONTROL_COUNT = 400;
+
+export type DemoEmbeddedRowCounts = {
+  mainRows: number;
+  innerRowsPerSection: number;
+  level3RowsPerDetail: number;
+};
+
+/** Defaults for embedded mock regeneration (toolbar in smart-audit-demo). */
+export const DEMO_EMBEDDED_ROW_COUNT_DEFAULTS: DemoEmbeddedRowCounts = {
+  mainRows: MAIN_ROW_COUNT,
+  innerRowsPerSection: FIRST_ROW_SUB_RISK_COUNT,
+  level3RowsPerDetail: FIRST_SUB_RISK_FOLLOW_UP_COUNT,
+};
 
 const SUB_RISK_TYPES = ['operational', 'financial', 'compliance', 'technology'] as const;
 const SUB_RATINGS = ['low', 'medium', 'high', 'critical'] as const;
@@ -176,7 +187,11 @@ function mainRowName(i: number): string {
   return `Generated Risk ${i + 1} — ${SUB_VARIATION[i % SUB_VARIATION.length]}`;
 }
 
-function generateMainRows(count: number): MainRowData[] {
+function generateMainRows(count: number, counts: DemoEmbeddedRowCounts): MainRowData[] {
+  const inner = Math.max(0, Math.floor(counts.innerRowsPerSection));
+  const l3Detail = Math.max(0, Math.floor(counts.level3RowsPerDetail));
+  const controlN = inner > 0 ? inner : 0;
+
   return Array.from({ length: count }, (_, i) => {
     const code = riskCodeForIndex(i);
     return row({
@@ -197,13 +212,13 @@ function generateMainRows(count: number): MainRowData[] {
               subRisks: {
                 schema: NESTED_SECTION_TEMPLATES[0].schema,
                 rows: attachLevel3ToFirstMainSubRisks(
-                  generateSubRiskRows(FIRST_ROW_SUB_RISK_COUNT, code),
-                  FIRST_SUB_RISK_FOLLOW_UP_COUNT,
+                  generateSubRiskRows(inner, code),
+                  l3Detail,
                 ),
               },
               controls: {
                 schema: NESTED_SECTION_TEMPLATES[1].schema,
-                rows: generateControlRows(LARGE_CONTROL_COUNT, code),
+                rows: generateControlRows(controlN, code),
               },
               mitigationPlan: {
                 schema: NESTED_SECTION_TEMPLATES[2].schema,
@@ -244,8 +259,16 @@ function generateMainRows(count: number): MainRowData[] {
 }
 
 /** Builds a full page config (same shape as GET /api/risk-table/page). */
-export function buildRiskTablePageConfig(mainRowCount: number): RiskTablePageConfig {
+export function buildRiskTablePageConfig(
+  mainRowCount: number,
+  rowCounts?: Partial<Pick<DemoEmbeddedRowCounts, 'innerRowsPerSection' | 'level3RowsPerDetail'>>,
+): RiskTablePageConfig {
   const count = Math.max(1, Math.floor(mainRowCount));
+  const embedded: DemoEmbeddedRowCounts = {
+    mainRows: count,
+    innerRowsPerSection: rowCounts?.innerRowsPerSection ?? FIRST_ROW_SUB_RISK_COUNT,
+    level3RowsPerDetail: rowCounts?.level3RowsPerDetail ?? FIRST_SUB_RISK_FOLLOW_UP_COUNT,
+  };
   return {
     tabs: [
       { id: 'all', label: 'All Risks', count: count },
@@ -256,7 +279,7 @@ export function buildRiskTablePageConfig(mainRowCount: number): RiskTablePageCon
     activeViewId: 'default',
     mainSchema: MAIN_TABLE_SCHEMA,
     nestedSectionTemplates: NESTED_SECTION_TEMPLATES,
-    mainRows: generateMainRows(count),
+    mainRows: generateMainRows(count, embedded),
   };
 }
 

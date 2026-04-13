@@ -1,0 +1,55 @@
+<div class="cell-quill-pop" cdkOverlayOrigin #trigger="cdkOverlayOrigin">
+  <button
+    type="button"
+    class="cell-quill-pop__trigger"
+    [attr.title]="'Edit description'"
+    (click)="open($event)"
+  >
+    <span class="cell-quill-pop__preview">{{ previewText() }}</span>
+    <span class="cell-quill-pop__icon" aria-hidden="true">+</span>
+  </button>
+</div>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="trigger"
+  [cdkConnectedOverlayOpen]="panelOpen()"
+  [cdkConnectedOverlayHasBackdrop]="true"
+  [cdkConnectedOverlayBackdropClass]="'cell-quill-popover-backdrop'"
+  [cdkConnectedOverlayPositions]="overlayPositions"
+  [cdkConnectedOverlayScrollStrategy]="scrollStrategy"
+  [cdkConnectedOverlayPanelClass]="'cell-quill-popover-cdk'"
+  (backdropClick)="onBackdropClick()"
+>
+  <div class="cell-quill-popover__shell" (click)="$event.stopPropagation()">
+    <header class="cell-quill-popover__head">
+      <div class="cell-quill-popover__title-row">
+        <span class="cell-quill-popover__title">{{ title() }}</span>
+        @if (badge()) {
+          <span class="cell-quill-popover__badge">{{ badge() }}</span>
+        }
+      </div>
+      <button
+        type="button"
+        class="cell-quill-popover__close"
+        aria-label="Close"
+        (click)="onCancel($event)"
+      >
+        ×
+      </button>
+    </header>
+
+    <div class="cell-quill-popover__editor-wrap">
+      <div #quillMount class="cell-quill-popover__quill"></div>
+    </div>
+
+    <footer class="cell-quill-popover__foot">
+      <button type="button" class="cell-quill-popover__btn cell-quill-popover__btn--ghost" (click)="onCancel($event)">
+        Cancel
+      </button>
+      <button type="button" class="cell-quill-popover__btn cell-quill-popover__btn--primary" (click)="onUpdate($event)">
+        Update
+      </button>
+    </footer>
+  </div>
+</ng-template>

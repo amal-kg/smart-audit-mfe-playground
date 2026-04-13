@@ -1,0 +1,28 @@
+<div class="cell-quill-wrap" [class.cell-quill-wrap--editing]="editing()">
+  @if (editing()) {
+    <div class="cell-quill-edit">
+      <div #quillMount class="cell-quill-mount"></div>
+    </div>
+  } @else {
+    <div class="cell-quill-read">
+      @if (hasTextContent() && safeHtml(); as html) {
+        <div class="ql-snow ql-container cell-quill-ql">
+          <div
+            #preview
+            class="ql-editor cell-quill-preview"
+            [class.cell-quill-preview--clamped]="!previewExpanded()"
+            [innerHTML]="html"
+          ></div>
+        </div>
+        @if (overflowsWhenClamped() && !previewExpanded()) {
+          <button type="button" class="cell-quill-toggle" (click)="onReadMore($event)">Read more</button>
+        }
+        @if (previewExpanded() && overflowsWhenClamped()) {
+          <button type="button" class="cell-quill-toggle" (click)="onReadLess($event)">Read less</button>
+        }
+      } @else {
+        <span class="cell-quill-placeholder">{{ placeholder() }}</span>
+      }
+    </div>
+  }
+</div>

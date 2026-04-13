@@ -9,7 +9,12 @@ import {
   type RowData,
 } from '../models/risk-table.models';
 import { DEMO_OPTIONS_POOL } from '../mock-api/risk-table.options';
-import { DEMO_RISK_TABLE_PAGE, createEmptyMainRow } from '../mock-api/risk-table.data';
+import {
+  buildRiskTablePageConfig,
+  DEMO_RISK_TABLE_PAGE,
+  type DemoEmbeddedRowCounts,
+  createEmptyMainRow,
+} from '../mock-api/risk-table.data';
 import { LEVEL3_SECTION_TEMPLATES, NESTED_SECTION_TEMPLATES } from '../mock-api/risk-table.schema';
 import { emptyValuesForSchema } from '../utils/risk-table.values';
 import { rowMatchesSearch } from '../utils/risk-table.search';
@@ -97,6 +102,18 @@ export class RiskTableDemoStore {
 
   setMainSearch(query: string): void {
     this.mainSearch.set(query);
+  }
+
+  /**
+   * Regenerate embedded mock data (main row count + first main row nested sizes). Used when the
+   * demo runs without `riskTableApiBaseUrl`.
+   */
+  applyEmbeddedDemoRowCounts(counts: DemoEmbeddedRowCounts): void {
+    const page = buildRiskTablePageConfig(counts.mainRows, {
+      innerRowsPerSection: counts.innerRowsPerSection,
+      level3RowsPerDetail: counts.level3RowsPerDetail,
+    });
+    this.hydrateFromRemote(page);
   }
 
   /**

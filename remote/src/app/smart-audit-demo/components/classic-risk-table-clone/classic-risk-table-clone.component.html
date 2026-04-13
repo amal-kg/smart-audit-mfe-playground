@@ -1,0 +1,132 @@
+<div class="classic-risk-table-clone-root">
+  <div
+    #scrollHost
+    class="risk-grid-scroll"
+    [class.risk-grid-scroll--h-mirror-on]="enableViewportHScrollMirror() && mirrorBarShown()"
+    role="region"
+    aria-label="Scrollable table"
+    (scroll)="onHostHScroll()"
+  >
+    <div
+      class="risk-grid"
+      role="table"
+      [ngStyle]="stickyVars()"
+      [style.grid-template-columns]="gridTemplateColumns()"
+    >
+      <div class="grid-header" role="row">
+        <div class="hcell lead sticky-select" role="columnheader">
+          <input
+            type="checkbox"
+            [checked]="allSelected()"
+            (change)="toggleSelectAll.emit($any($event.target).checked)"
+            aria-label="Select all"
+          />
+          <span
+            class="col-resize-handle"
+            title="Resize column"
+            (mousedown)="startResize($event, '__select', 44)"
+          ></span>
+        </div>
+        <div class="hcell lead sticky-drag" role="columnheader">
+          <span
+            class="col-resize-handle"
+            title="Resize column"
+            (mousedown)="startResize($event, '__drag', 32)"
+          ></span>
+        </div>
+        <div class="hcell lead sticky-expand" role="columnheader">
+          <span
+            class="col-resize-handle"
+            title="Resize column"
+            (mousedown)="startResize($event, '__expand', 40)"
+          ></span>
+        </div>
+        @for (col of schema().columns; track col.id; let ci = $index) {
+          <div
+            class="hcell has-resize"
+            [class.sticky-id]="ci === 0"
+            role="columnheader"
+          >
+            <span class="label">{{ col.label }}</span>
+            <span
+              class="col-resize-handle"
+              title="Resize column"
+              (mousedown)="startResize($event, col.id, dataColDefaultPx(col))"
+            ></span>
+          </div>
+        }
+      </div>
+
+      @if (showBodySkeleton()) {
+        <app-risk-grid-skeleton-body
+          [gridTemplateColumns]="gridTemplateColumns()"
+          [schema]="schema()"
+          [rowCount]="12"
+          [rowHeightPx]="44"
+          [showLeadColumns]="true"
+        />
+      } @else {
+        @for (row of rows(); track row.id) {
+          <ng-container
+            *ngTemplateOutlet="bodyRowTpl; context: { $implicit: row }"
+          />
+
+          @if (showExpandColumn() && isExpanded(row.id) && rowExpandTemplate()) {
+            <div class="nested-span" role="region">
+              <ng-container
+                [ngTemplateOutlet]="rowExpandTemplate()!"
+                [ngTemplateOutletContext]="expandOutletContext(row)"
+              />
+            </div>
+          }
+        }
+      }
+    </div>
+  </div>
+
+  @if (enableViewportHScrollMirror()) {
+    <div
+      #mirrorH
+      class="risk-grid-hscroll-mirror"
+      [class.risk-grid-hscroll-mirror--on]="mirrorBarShown()"
+      (scroll)="onMirrorHScroll()"
+      role="scrollbar"
+      aria-label="Table horizontal scroll"
+      [attr.aria-hidden]="!mirrorBarShown()"
+    >
+      <div class="risk-grid-hscroll-mirror-spacer" [style.width.px]="mirrorTrackWidth()"></div>
+    </div>
+  }
+</div>
+
+<ng-template #bodyRowTpl let-row>
+  <app-dynamic-risk-row
+    class="row-contents"
+    [row]="row"
+    [schema]="schema()"
+    [optionsPool]="optionsPool()"
+    [enableRowReorder]="enableRowReorder()"
+    [draggingRowId]="draggingRowId()"
+    [dropInsert]="dropHover()"
+    [isDragSource]="enableRowReorder() && draggingRowId() === row.id"
+    [showExpand]="showExpandColumn()"
+    [expanded]="isExpanded(row.id)"
+    [selected]="isRowSelected(row.id)"
+    [activeEdit]="
+      activeEdit()?.rowId === row.id
+        ? { rowId: activeEdit()!.rowId, columnId: activeEdit()!.columnId }
+        : null
+    "
+    (gripPointerDown)="onGripPointerDown($event, row)"
+    (toggleExpand)="toggleRowExpand.emit(row.id)"
+    (toggleSelect)="toggleRowSelect.emit({ rowId: row.id, selected: $event })"
+    (cellActivate)="cellActivate.emit({ rowId: row.id, columnId: $event.columnId })"
+    (cellValueChange)="
+      cellValueChange.emit({ rowId: row.id, columnId: $event.columnId, value: $event.value })
+    "
+    (cellCommit)="
+      cellCommit.emit({ rowId: row.id, columnId: $event.columnId, value: $event.value })
+    "
+    (quickAddCreate)="quickAddRequest.emit($event)"
+  />
+</ng-template>

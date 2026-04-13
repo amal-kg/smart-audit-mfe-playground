@@ -189,7 +189,8 @@
   overflow-y: auto;
   overscroll-behavior-y: contain;
   position: relative;
-  contain: strict;
+  /* Not `contain: strict` — size containment prevented intrinsic width from matching the header grid. */
+  contain: paint;
   will-change: scroll-position;
 }
 
@@ -405,7 +406,8 @@
 .c-date,
 .c-lkh,
 .c-imp,
-.c-notes {
+.c-notes,
+.c-desc {
   min-width: 0;
 }
 

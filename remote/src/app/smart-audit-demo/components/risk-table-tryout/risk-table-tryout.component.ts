@@ -4,14 +4,23 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
+  HostListener,
   inject,
   signal,
 } from '@angular/core';
 import { NgStyle } from '@angular/common';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { SectionSearchComponent } from '../../atoms/section-search/section-search.component';
+import { CellTextInlineEditorComponent } from '../../atoms/cell-text-inline-editor/cell-text-inline-editor.component';
+import { CellLabelPillComponent } from '../../atoms/cell-label-pill/cell-label-pill.component';
+import { CellStatusPillComponent } from '../../atoms/cell-status-pill/cell-status-pill.component';
+import { CellSelectEditorComponent } from '../../atoms/cell-select-editor/cell-select-editor.component';
+import { CellDateEditorComponent } from '../../atoms/cell-date-editor/cell-date-editor.component';
+import { CellUserPickerComponent } from '../../atoms/cell-user-picker/cell-user-picker.component';
 import { TryoutRiskChipComponent } from './atoms/tryout-risk-chip.component';
 import { TryoutOwnerPillComponent } from './atoms/tryout-owner-pill.component';
+import type { OptionItem, UserOption } from '../../models/risk-table.models';
 
 type RiskTone = 'operational' | 'financial' | 'compliance';
 type RatingTone = 'low' | 'medium' | 'high' | 'critical';
@@ -104,16 +113,53 @@ const COL_KEYS = [
 ] as const;
 type ColKey = (typeof COL_KEYS)[number];
 
+/** Editable data columns (one active editor at a time). */
+type TryoutEditableColId =
+  | 'id'
+  | 'name'
+  | 'type'
+  | 'residual'
+  | 'inherent'
+  | 'department'
+  | 'owner'
+  | 'dueDate';
+
+const TRYOUT_RISK_TYPE_OPTIONS: OptionItem[] = [
+  { value: 'operational', label: 'Operational', tone: 'blue' },
+  { value: 'financial', label: 'Financial', tone: 'purple' },
+  { value: 'compliance', label: 'Compliance', tone: 'pink' },
+];
+
+const TRYOUT_RATING_OPTIONS: OptionItem[] = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+  { value: 'critical', label: 'Critical' },
+];
+
 @Component({
   selector: 'app-risk-table-tryout',
   standalone: true,
-  imports: [ScrollingModule, NgStyle, SectionSearchComponent, TryoutRiskChipComponent, TryoutOwnerPillComponent],
+  imports: [
+    ScrollingModule,
+    NgStyle,
+    SectionSearchComponent,
+    CellTextInlineEditorComponent,
+    CellLabelPillComponent,
+    CellStatusPillComponent,
+    CellSelectEditorComponent,
+    CellDateEditorComponent,
+    CellUserPickerComponent,
+    TryoutRiskChipComponent,
+    TryoutOwnerPillComponent,
+  ],
   templateUrl: './risk-table-tryout.component.html',
   styleUrl: './risk-table-tryout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RiskTableTryoutComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly hostRef = inject(ElementRef<HTMLElement>);
 
   readonly viewportRowPx = 38;
 
@@ -148,6 +194,19 @@ export class RiskTableTryoutComponent {
   readonly expandedLevel2Row = signal<Record<string, boolean>>({});
   readonly expandedLevel3Section = signal<Record<string, boolean>>({});
 
+  /** User edits keyed by stable `FlatNode.key`. */
+  readonly rowOverrides = signal<Record<string, Partial<RiskRow>>>({});
+
+  readonly activeCell = signal<{ nodeKey: string; columnId: TryoutEditableColId } | null>(null);
+
+  readonly tryoutRiskTypeOptions = TRYOUT_RISK_TYPE_OPTIONS;
+  readonly tryoutRatingOptions = TRYOUT_RATING_OPTIONS;
+  readonly tryoutDepartmentOptions: OptionItem[] = DEPARTMENTS.map((d) => ({
+    value: d,
+    label: d,
+  }));
+  readonly tryoutOwnerUsers: UserOption[] = OWNER_NAMES.map((name) => ({ id: name, name }));
+
   private resizeCleanup: (() => void) | null = null;
 
   readonly gridTemplateColumns = computed(() => {
@@ -158,17 +217,23 @@ export class RiskTableTryoutComponent {
   readonly mainTotal = computed(() => Math.max(0, this.mainRowCount()));
 
   readonly mainFilteredTotal = computed(() => {
+    void this.rowOverrides();
     const n = this.mainTotal();
     const q = this.mainSearch().trim().toLowerCase();
     if (!q) return n;
     let c = 0;
     for (let i = 0; i < n; i += 1) {
-      if (this.rowMatches(this.buildMainRow(i), q)) c += 1;
+      const base = this.buildMainRow(i);
+      const mainKey = `main:${base.id}`;
+      const merged = this.mergeRow(base, mainKey);
+      if (this.rowMatches(merged, q)) c += 1;
     }
     return c;
   });
 
   readonly nodes = computed<FlatNode[]>(() => {
+    void this.rowOverrides();
+
     const out: FlatNode[] = [];
     const mainCount = this.mainTotal();
     const l2Count = Math.max(0, this.level2RowsPerSection());
@@ -184,13 +249,15 @@ export class RiskTableTryoutComponent {
     for (let mainPos = 0; mainPos < order.length; mainPos += 1) {
       const mi = order[mainPos]!;
       const main = this.buildMainRow(mi);
-      if (qMain && !this.rowMatches(main, qMain)) continue;
+      const mainKey = `main:${main.id}`;
+      const mainRow = this.mergeRow(main, mainKey);
+      if (qMain && !this.rowMatches(mainRow, qMain)) continue;
 
       out.push({
         kind: 'main',
-        key: `main:${main.id}`,
+        key: mainKey,
         level: 1,
-        row: main,
+        row: mainRow,
         mainPos,
       });
 
@@ -203,7 +270,9 @@ export class RiskTableTryoutComponent {
 
         const js = jOrder.filter((j) => {
           if (!qSec) return true;
-          const l2 = this.buildChildRow(main.id, section.id, j, 2);
+          const l2Base = this.buildChildRow(main.id, section.id, j, 2);
+          const l2K = `l2:${main.id}:${section.id}:${l2Base.id}`;
+          const l2 = this.mergeRow(l2Base, l2K);
           return this.rowMatches(l2, qSec);
         });
 
@@ -221,12 +290,14 @@ export class RiskTableTryoutComponent {
 
         let l2Pos = 0;
         for (const j of jOrder) {
-          const l2 = this.buildChildRow(main.id, section.id, j, 2);
+          const l2Base = this.buildChildRow(main.id, section.id, j, 2);
+          const l2NodeKey = `l2:${main.id}:${section.id}:${l2Base.id}`;
+          const l2 = this.mergeRow(l2Base, l2NodeKey);
           if (qSec && !this.rowMatches(l2, qSec)) continue;
 
           out.push({
             kind: 'data',
-            key: `l2:${main.id}:${section.id}:${l2.id}`,
+            key: l2NodeKey,
             level: 2,
             row: l2,
             parentMainId: main.id,
@@ -236,7 +307,7 @@ export class RiskTableTryoutComponent {
           });
           l2Pos += 1;
 
-          const l2Key = this.level2RowKey(main.id, section.id, l2.id);
+          const l2Key = this.level2RowKey(main.id, section.id, l2Base.id);
           if (!openL2[l2Key]) continue;
 
           const l3SecKey = this.level3SectionKey(main.id, section.id, l2.id);
@@ -244,7 +315,9 @@ export class RiskTableTryoutComponent {
           const kOrder = this.l3OrderSnapshot(l3SecKey, l3Count);
           const ks = kOrder.filter((k) => {
             if (!qL3) return true;
-            const l3 = this.buildGrandChildRow(main.id, section.id, j, k);
+            const l3Base = this.buildGrandChildRow(main.id, section.id, j, k);
+            const l3K = `l3:${main.id}:${section.id}:${j}:${l3Base.id}`;
+            const l3 = this.mergeRow(l3Base, l3K);
             return this.rowMatches(l3, qL3);
           });
 
@@ -263,11 +336,13 @@ export class RiskTableTryoutComponent {
 
           let l3Pos = 0;
           for (const k of kOrder) {
-            const l3 = this.buildGrandChildRow(main.id, section.id, j, k);
+            const l3Base = this.buildGrandChildRow(main.id, section.id, j, k);
+            const l3NodeKey = `l3:${main.id}:${section.id}:${j}:${l3Base.id}`;
+            const l3 = this.mergeRow(l3Base, l3NodeKey);
             if (qL3 && !this.rowMatches(l3, qL3)) continue;
             out.push({
               kind: 'data',
-              key: `l3:${main.id}:${section.id}:${j}:${l3.id}`,
+              key: l3NodeKey,
               level: 3,
               row: l3,
               parentMainId: main.id,
@@ -316,6 +391,64 @@ export class RiskTableTryoutComponent {
 
   setLevel3Search(l3SecKey: string, v: string): void {
     this.level3Search.update((m) => ({ ...m, [l3SecKey]: v }));
+  }
+
+  isActiveCell(nodeKey: string, columnId: TryoutEditableColId): boolean {
+    const a = this.activeCell();
+    return a !== null && a.nodeKey === nodeKey && a.columnId === columnId;
+  }
+
+  private mergeRow(base: RiskRow, nodeKey: string): RiskRow {
+    const o = this.rowOverrides()[nodeKey];
+    if (!o || !Object.keys(o).length) return base;
+    return { ...base, ...o };
+  }
+
+  patchRow(nodeKey: string, patch: Partial<RiskRow>): void {
+    this.rowOverrides.update((m) => {
+      const next = { ...m[nodeKey], ...patch } as Partial<RiskRow>;
+      if (next.type !== undefined && !RISK_TYPES.includes(next.type as RiskTone)) {
+        delete next.type;
+      }
+      if (next.residual !== undefined && !RATING_TYPES.includes(next.residual as RatingTone)) {
+        delete next.residual;
+      }
+      if (next.inherent !== undefined && !RATING_TYPES.includes(next.inherent as RatingTone)) {
+        delete next.inherent;
+      }
+      return { ...m, [nodeKey]: next };
+    });
+  }
+
+  typeLabel(type: RiskTone): string {
+    return TRYOUT_RISK_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type;
+  }
+
+  ratingLabel(rating: RatingTone): string {
+    return TRYOUT_RATING_OPTIONS.find((o) => o.value === rating)?.label ?? rating;
+  }
+
+  onTryoutCellClick(ev: MouseEvent, nodeKey: string, columnId: TryoutEditableColId): void {
+    ev.stopPropagation();
+    this.activeCell.set({ nodeKey, columnId });
+  }
+
+  onCellValueChange(nodeKey: string, patch: Partial<RiskRow>): void {
+    this.patchRow(nodeKey, patch);
+  }
+
+  onCellCommit(nodeKey: string, patch: Partial<RiskRow>): void {
+    this.patchRow(nodeKey, patch);
+    this.activeCell.set(null);
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  onDocumentPointerDown(ev: PointerEvent): void {
+    const t = ev.target as Node | null;
+    if (t && this.hostRef.nativeElement.contains(t)) return;
+    queueMicrotask(() => {
+      this.activeCell.set(null);
+    });
   }
 
   updateMainCount(v: string): void {

@@ -24,6 +24,16 @@
       type="button"
       class="demo-mode-tab"
       role="tab"
+      [attr.aria-selected]="riskDemoMode() === 'classicClone'"
+      [class.active]="riskDemoMode() === 'classicClone'"
+      (click)="riskDemoMode.set('classicClone')"
+    >
+      Classic (clone)
+    </button>
+    <button
+      type="button"
+      class="demo-mode-tab"
+      role="tab"
       [attr.aria-selected]="riskDemoMode() === 'tanstack'"
       [class.active]="riskDemoMode() === 'tanstack'"
       (click)="riskDemoMode.set('tanstack')"
@@ -86,6 +96,41 @@
         </button>
       }
     </nav>
+
+    @if (showEmbeddedRowCountControls()) {
+      <div class="demo-embedded-counts" aria-label="Embedded mock row counts">
+        <label>
+          Main rows
+          <input
+            type="number"
+            min="1"
+            max="15000"
+            [value]="demoMainRows()"
+            (change)="updateDemoMainRows($any($event.target).value)"
+          />
+        </label>
+        <label>
+          Rows / inner section
+          <input
+            type="number"
+            min="0"
+            max="15000"
+            [value]="demoInnerRowsPerSection()"
+            (change)="updateDemoInnerRowsPerSection($any($event.target).value)"
+          />
+        </label>
+        <label>
+          Rows / level-3 detail
+          <input
+            type="number"
+            min="0"
+            max="2000"
+            [value]="demoLevel3RowsPerDetail()"
+            (change)="updateDemoLevel3RowsPerDetail($any($event.target).value)"
+          />
+        </label>
+      </div>
+    }
 
     <div class="toolbar">
       <app-section-search
@@ -194,6 +239,29 @@
                       (cellValueChange)="onMainCellValueChange($event)"
                       (cellCommit)="onMainCellCommit($event)"
                     />
+                  } @else if (riskDemoMode() === 'classicClone') {
+                    <app-classic-risk-table-clone
+                      [schema]="page().mainSchema"
+                      [rows]="g.rows"
+                      [optionsPool]="store.optionsPool"
+                      [enableViewportHScrollMirror]="false"
+                      [showBodySkeleton]="remoteMainTableLoading()"
+                      [showExpandColumn]="true"
+                      [enableRowReorder]="true"
+                      [allSelected]="isGroupAllSelected(g.rows)"
+                      [selectedIds]="store.mainSelectedIds()"
+                      [activeEdit]="mainActiveEdit()"
+                      [expandedMap]="store.expandedMainRowIds()"
+                      [rowExpandTemplate]="nestedPanelsTpl() ?? null"
+                      (toggleSelectAll)="onGroupMainToggleSelectAll(g.rows, $event)"
+                      (toggleRowSelect)="onMainToggleRowSelect($event)"
+                      (toggleRowExpand)="onMainToggleExpand($event)"
+                      (rowReorder)="store.reorderMainRows($event.draggedId, $event.targetId, $event.place)"
+                      (quickAddRequest)="onMainQuickAdd($event)"
+                      (cellActivate)="onMainCellActivate($event)"
+                      (cellValueChange)="onMainCellValueChange($event)"
+                      (cellCommit)="onMainCellCommit($event)"
+                    />
                   } @else {
                     <app-dynamic-risk-table
                       [schema]="page().mainSchema"
@@ -231,6 +299,29 @@
       } @else {
         @if (riskDemoMode() === 'tanstack') {
           <app-dynamic-risk-table-tanstack
+            [schema]="page().mainSchema"
+            [rows]="store.filteredMainRows()"
+            [optionsPool]="store.optionsPool"
+            [enableViewportHScrollMirror]="true"
+            [showBodySkeleton]="remoteMainTableLoading()"
+            [showExpandColumn]="true"
+            [enableRowReorder]="true"
+            [allSelected]="store.isAllVisibleMainSelected()"
+            [selectedIds]="store.mainSelectedIds()"
+            [activeEdit]="mainActiveEdit()"
+            [expandedMap]="store.expandedMainRowIds()"
+            [rowExpandTemplate]="nestedPanelsTpl() ?? null"
+            (toggleSelectAll)="onMainToggleSelectAll($event)"
+            (toggleRowSelect)="onMainToggleRowSelect($event)"
+            (toggleRowExpand)="onMainToggleExpand($event)"
+            (rowReorder)="store.reorderMainRows($event.draggedId, $event.targetId, $event.place)"
+            (quickAddRequest)="onMainQuickAdd($event)"
+            (cellActivate)="onMainCellActivate($event)"
+            (cellValueChange)="onMainCellValueChange($event)"
+            (cellCommit)="onMainCellCommit($event)"
+          />
+        } @else if (riskDemoMode() === 'classicClone') {
+          <app-classic-risk-table-clone
             [schema]="page().mainSchema"
             [rows]="store.filteredMainRows()"
             [optionsPool]="store.optionsPool"

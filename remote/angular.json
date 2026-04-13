@@ -55,7 +55,7 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.scss"],
+            "styles": ["src/styles.scss", "node_modules/quill/dist/quill.snow.css"],
             "polyfills": ["es-module-shims"]
           },
           "configurations": {

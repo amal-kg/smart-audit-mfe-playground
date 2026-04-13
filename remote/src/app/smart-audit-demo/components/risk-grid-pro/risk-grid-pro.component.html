@@ -1,0 +1,199 @@
+<section class="rg-shell" tabindex="0" aria-label="All risks register">
+  <div class="rg-page-toolbar">
+    <div class="rg-tabs" role="tablist">
+      <button type="button" class="rg-tab rg-tab--active" role="tab" aria-selected="true">
+        All Risks ({{ virtualRowCount() }})
+      </button>
+      <button type="button" class="rg-tab" role="tab" aria-selected="false">Draft (0)</button>
+    </div>
+    <div class="rg-toolbar-main">
+      <label class="rg-search">
+        <span class="rg-sr-only">Search</span>
+        <input
+          type="search"
+          class="rg-search-input"
+          placeholder="Search…"
+          [value]="filterModel().text['name'] ?? ''"
+          (input)="setFilter('name', $any($event.target).value)"
+        />
+      </label>
+      <span class="rg-showing">Showing {{ virtualRowCount() }} records</span>
+      <div class="rg-toolbar-spacer"></div>
+      <label class="rg-view-select">
+        <span>View:</span>
+        <select>
+          <option>Default</option>
+        </select>
+      </label>
+      <div class="rg-icon-group" aria-hidden="true">
+        <span class="rg-icon-btn" title="Upload">↑</span>
+        <span class="rg-icon-btn" title="Download">↓</span>
+        <span class="rg-icon-btn" title="Filter">⚏</span>
+        <span class="rg-icon-btn" title="Settings">⚙</span>
+      </div>
+      <button type="button" class="rg-btn rg-btn--primary">+ Create</button>
+    </div>
+    <div class="rg-toolbar-secondary">
+      <label class="rg-field">
+        <span>Dept</span>
+        <input
+          type="search"
+          [value]="filterModel().text['department'] ?? ''"
+          (input)="setFilter('department', $any($event.target).value)"
+        />
+      </label>
+      <button type="button" class="rg-btn" (click)="applySort('name')">Toggle sort name</button>
+      <label class="rg-field">
+        <span>Group by</span>
+        <select [ngModel]="groupByColId()" (ngModelChange)="groupByColId.set($event)">
+          <option [ngValue]="null">—</option>
+          @for (c of columns(); track c.id) {
+            <option [ngValue]="c.id">{{ c.header }}</option>
+          }
+        </select>
+      </label>
+      <button
+        type="button"
+        class="rg-btn"
+        (click)="fillDown()"
+        [disabled]="!selectionRange() || selectionRange()!.r0 === selectionRange()!.r1"
+      >
+        Fill down
+      </button>
+      <button type="button" class="rg-btn" (click)="addRow()">+ Add Risk</button>
+      <button type="button" class="rg-btn" (click)="duplicateFocusedRow()">Duplicate row</button>
+      <button type="button" class="rg-btn rg-btn--danger" (click)="deleteFocusedRow()">Delete row</button>
+      <label class="rg-check">
+        <input type="checkbox" [ngModel]="clientMode()" (ngModelChange)="clientMode.set($event)" />
+        Client mode
+      </label>
+      @if (!clientMode()) {
+        <span class="rg-warn">Server mode not wired.</span>
+      }
+      <button type="button" class="rg-btn" (click)="simulateSave()" [disabled]="saveState() === 'saving'">Save</button>
+      <button type="button" class="rg-btn" (click)="simulateConflict()">Simulate conflict</button>
+      <span class="rg-save" [attr.data-state]="saveState()">{{ saveState() }}</span>
+      @if (conflictHint(); as hint) {
+        <span class="rg-conflict">{{ hint }}</span>
+      }
+    </div>
+    @if (selectionSummary(); as ss) {
+      <div class="rg-selection-hint">Selection: {{ ss.rows }} × {{ ss.cols }} cells ({{ ss.cells }} total)</div>
+    }
+    @if (groupSummary(); as gs) {
+      <div class="rg-group-summary">
+        Groups ({{ gs.colId }}):
+        @for (g of gs.counts; track g[0]) {
+          <span class="rg-chip">{{ g[0] }}: {{ g[1] }}</span>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="risk-grid-scroll rg-scroll">
+    <div class="rg-viewport-host" #hostViewport>
+      <div class="rg-header-row">
+        <div class="rg-header-lead" [style.width.px]="rowHeaderWidth">
+          <div class="rg-hcell rg-hcell--lead" [style.width.px]="40">
+            <input
+              type="checkbox"
+              [checked]="allVisibleSelected()"
+              (change)="toggleSelectAllVisible($any($event.target).checked)"
+              aria-label="Select all visible rows"
+            />
+          </div>
+          <div class="rg-hcell rg-hcell--lead" [style.width.px]="32" aria-hidden="true"></div>
+          <div class="rg-hcell rg-hcell--lead" [style.width.px]="40" aria-hidden="true"></div>
+        </div>
+        <div
+          class="rg-header-strip"
+          [style.width.px]="columnLayout().totalWidth"
+          [ngStyle]="{ transform: 'translateX(-' + scrollLeft() + 'px)' }"
+        >
+          @for (c of columns(); track c.id; let i = $index) {
+            <div class="rg-hcell rg-hcell--data" [style.width.px]="c.width" [style.minWidth.px]="c.width">
+              <span class="rg-h-label">{{ c.header }}</span>
+              <span class="rg-resize" (mousedown)="resizeColumn(i, $event)" aria-hidden="true"></span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="rg-body" #bodyViewport (scroll)="onBodyScroll()">
+        <div
+          class="rg-inner"
+          [style.width.px]="rowHeaderWidth + columnLayout().totalWidth"
+          [style.height.px]="totalContentHeight()"
+        >
+          <div class="rg-selection" [ngStyle]="selectionOverlayStyle()"></div>
+
+          @for (slot of visibleRowSlots(); track slot.key) {
+            <div
+              class="rg-row"
+              [style.height.px]="rowHeight"
+              [style.transform]="'translateY(' + slot.top + 'px)'"
+              [attr.data-vr]="slot.virtualIndex"
+            >
+              <div class="rg-lead" [style.width.px]="rowHeaderWidth">
+                <div class="rg-lead-cell" [style.width.px]="40">
+                  <input
+                    type="checkbox"
+                    [checked]="isRowSelected(slot.physicalIndex)"
+                    (change)="toggleRowCheckbox(slot.physicalIndex, $any($event.target).checked)"
+                    (click)="$event.stopPropagation()"
+                    [attr.aria-label]="'Select row ' + (slot.virtualIndex + 1)"
+                  />
+                </div>
+                <div
+                  class="rg-lead-cell rg-lead-cell--drag"
+                  [style.width.px]="32"
+                  (mousedown)="onGripDown($event, slot.virtualIndex)"
+                >
+                  <span class="rg-grip">⋮</span>
+                </div>
+                <div class="rg-lead-cell" [style.width.px]="40">
+                  <button
+                    type="button"
+                    class="rg-expand-btn"
+                    (click)="toggleExpandRow(slot.physicalIndex); $event.stopPropagation()"
+                    [attr.aria-expanded]="isRowExpanded(slot.physicalIndex)"
+                  >
+                    <span class="rg-caret" [class.rg-caret--open]="isRowExpanded(slot.physicalIndex)">›</span>
+                  </button>
+                </div>
+              </div>
+              <div class="rg-row-cells" [style.width.px]="columnLayout().totalWidth">
+                @for (vc of visibleColSlots(); track vc.colIndex) {
+                  <div
+                    class="rg-cell"
+                    [class.rg-cell--sel]="isInSelection(slot.virtualIndex, vc.colIndex)"
+                    [style.left.px]="vc.left"
+                    [style.width.px]="vc.width"
+                    (mousedown)="onCellMouseDown(slot.virtualIndex, vc.colIndex, $event)"
+                    (dblclick)="onCellDoubleClick(slot.virtualIndex, vc.colIndex, slot.physicalIndex, $event)"
+                  >
+                    @if (editing()?.virtualRow === slot.virtualIndex && editing()?.colIndex === vc.colIndex) {
+                      <input
+                        #cellEditInput
+                        class="rg-input"
+                        type="text"
+                        [ngModel]="editing()!.draft"
+                        (ngModelChange)="onDraftChange($event)"
+                        (blur)="commitEdit()"
+                      />
+                    } @else {
+                      <app-grid-cell-presenter
+                        [value]="getCellDisplay(slot.physicalIndex, vc.col)"
+                        [column]="vc.col"
+                      />
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

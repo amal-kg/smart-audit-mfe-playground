@@ -21,6 +21,7 @@ import { CellDateEditorComponent } from '../../atoms/cell-date-editor/cell-date-
 import { CellUserPickerComponent } from '../../atoms/cell-user-picker/cell-user-picker.component';
 import { TryoutRiskChipComponent } from '../risk-table-tryout/atoms/tryout-risk-chip.component';
 import { TryoutOwnerPillComponent } from '../risk-table-tryout/atoms/tryout-owner-pill.component';
+import { CellQuillPopoverComponent } from '../../atoms/cell-quill-popover/cell-quill-popover.component';
 import type { OptionItem, UserOption } from '../../models/risk-table.models';
 
 type RiskTone = 'operational' | 'financial' | 'compliance';
@@ -45,6 +46,8 @@ interface RiskRow {
   reviewer: string;
   source: string;
   notes: string;
+  /** Rich HTML from Quill (stored as string). */
+  description: string;
   referenceId: string;
 }
 
@@ -131,6 +134,7 @@ const COL_KEYS = [
   'revwr',
   'src',
   'notes',
+  'desc',
   'ref',
 ] as const;
 type ColKey = (typeof COL_KEYS)[number];
@@ -207,6 +211,7 @@ export interface VirtualNode {
     CellUserPickerComponent,
     TryoutRiskChipComponent,
     TryoutOwnerPillComponent,
+    CellQuillPopoverComponent,
   ],
   templateUrl: './risk-table-ultra.component.html',
   styleUrl: './risk-table-ultra.component.scss',
@@ -256,6 +261,7 @@ export class RiskTableUltraComponent implements AfterViewInit {
     revwr: 150,
     src: 110,
     notes: 200,
+    desc: 220,
     ref: 110,
   });
 
@@ -283,13 +289,17 @@ export class RiskTableUltraComponent implements AfterViewInit {
   private resizeCleanup: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
 
+  /**
+   * Pure pixel tracks only — no `fr`. Header and body are separate grids; `fr` resolves against
+   * each container’s width, so mixed widths broke horizontal scroll alignment with the header.
+   */
   readonly gridTemplateColumns = computed(() => {
     const w = this.colWidths();
     return [
       `${w.drag}px`,
       `${w.tree}px`,
       `${w.id}px`,
-      `minmax(${w.name}px, 1.2fr)`,
+      `${w.name}px`,
       `${w.type}px`,
       `${w.res}px`,
       `${w.inh}px`,
@@ -304,9 +314,38 @@ export class RiskTableUltraComponent implements AfterViewInit {
       `${w.revDt}px`,
       `${w.revwr}px`,
       `${w.src}px`,
-      `minmax(${w.notes}px, 1fr)`,
+      `${w.notes}px`,
+      `${w.desc}px`,
       `${w.ref}px`,
     ].join(' ');
+  });
+
+  /** Sum of column widths — virtual rows are `position:absolute` so this pins list min-width to the header grid. */
+  readonly gridMinWidthPx = computed(() => {
+    const w = this.colWidths();
+    return (
+      w.drag +
+      w.tree +
+      w.id +
+      w.name +
+      w.type +
+      w.res +
+      w.inh +
+      w.dept +
+      w.owner +
+      w.date +
+      w.stat +
+      w.pri +
+      w.lkh +
+      w.imp +
+      w.strat +
+      w.revDt +
+      w.revwr +
+      w.src +
+      w.notes +
+      w.desc +
+      w.ref
+    );
   });
 
   readonly mainTotal = computed(() => Math.max(0, this.mainRowCount()));
@@ -455,27 +494,44 @@ export class RiskTableUltraComponent implements AfterViewInit {
     return out;
   });
 
-  readonly virtualHeight = computed(() => {
-    return this.allNodes().length * this.viewportRowPx;
-  });
+  readonly virtualHeight = computed(() => this.allNodes().length * this.viewportRowPx);
 
   readonly visibleNodes = computed<VirtualNode[]>(() => {
     const nodes = this.allNodes();
     if (!nodes.length) return [];
+    const rowH = this.viewportRowPx;
     const st = this.scrollTop();
     const vh = this.viewportHeight();
-    const itemPx = this.viewportRowPx;
+    const bottom = st + vh;
+    const o = this.overscanCount;
 
-    const startIdx = Math.max(0, Math.floor(st / itemPx) - this.overscanCount);
-    const endIdx = Math.min(nodes.length - 1, Math.ceil((st + vh) / itemPx) + this.overscanCount);
+    let startIdx = 0;
+    for (let i = 0; i < nodes.length; i++) {
+      const top = i * rowH;
+      if (top + rowH > st) {
+        startIdx = Math.max(0, i - o);
+        break;
+      }
+    }
+
+    let endIdx = startIdx;
+    for (let i = startIdx; i < nodes.length; i++) {
+      const top = i * rowH;
+      if (top >= bottom) {
+        endIdx = Math.max(startIdx, i - 1);
+        break;
+      }
+      endIdx = i;
+    }
+    endIdx = Math.min(nodes.length - 1, endIdx + o);
 
     const out: VirtualNode[] = [];
     for (let i = startIdx; i <= endIdx; i++) {
-        out.push({
-            node: nodes[i]!,
-            index: i,
-            top: i * itemPx,
-        });
+      out.push({
+        node: nodes[i]!,
+        index: i,
+        top: i * rowH,
+      });
     }
     return out;
   });
@@ -599,7 +655,9 @@ export class RiskTableUltraComponent implements AfterViewInit {
     const t = ev.target as Node | null;
     if (t && this.hostRef.nativeElement.contains(t)) return;
     // Defer so the focused cell’s blur → commit runs first; clearing activeCell destroys the input.
-    queueMicrotask(() => this.activeCell.set(null));
+    queueMicrotask(() => {
+      this.activeCell.set(null);
+    });
   }
 
   updateMainCount(v: string): void {
@@ -654,7 +712,7 @@ export class RiskTableUltraComponent implements AfterViewInit {
     ev.stopPropagation();
     const startX = ev.clientX;
     const startW = this.colWidths()[col];
-    const wide = col === 'name' || col === 'notes';
+    const wide = col === 'name' || col === 'notes' || col === 'desc';
     const minW = wide ? 120 : 48;
     const maxW = wide ? 560 : 420;
 
@@ -790,11 +848,16 @@ export class RiskTableUltraComponent implements AfterViewInit {
       r.reviewer,
       r.source,
       r.notes,
+      this.stripHtml(r.description),
       r.referenceId,
     ]
       .join(' ')
       .toLowerCase();
     return t.includes(q);
+  }
+
+  private stripHtml(html: string): string {
+    return html.replace(/<[^>]+>/g, ' ');
   }
 
   private sanitizeCount(raw: string, min: number, max: number): number {
@@ -841,6 +904,10 @@ export class RiskTableUltraComponent implements AfterViewInit {
       reviewer: OWNER_NAMES[(index + 3) % OWNER_NAMES.length] ?? 'Daniel Kim',
       source: SOURCE_PRESETS[index % SOURCE_PRESETS.length]!,
       notes: `Assessment note ${index + 1}`,
+      description:
+        index % 5 === 0
+          ? '<p>Brief note.</p>'
+          : `<p><strong>Assessment ${index}:</strong> Rich text with <em>emphasis</em> and enough copy to exceed two lines when clamped in the grid.</p><ul><li>Gap</li><li>Exposure</li></ul>`,
       referenceId: `REF-${4200 + index}`,
     };
   }
@@ -875,6 +942,7 @@ export class RiskTableUltraComponent implements AfterViewInit {
       reviewer: OWNER_NAMES[(seed + 5) % OWNER_NAMES.length] ?? 'Daniel Kim',
       source: SOURCE_PRESETS[(seed + 3) % SOURCE_PRESETS.length]!,
       notes: `L2 note ${childIndex + 1}`,
+      description: `<p><strong>${this.prettySection(sectionId)}</strong> — item ${childIndex + 1}. Review context and rationale with <em>highlighted</em> terms when the text runs long.</p>`,
       referenceId: `REF-${seed % 9000}-${childIndex}`,
     };
   }
@@ -909,6 +977,7 @@ export class RiskTableUltraComponent implements AfterViewInit {
       reviewer: OWNER_NAMES[(seed + 7) % OWNER_NAMES.length] ?? 'Brooke Hart',
       source: SOURCE_PRESETS[(seed + 2) % SOURCE_PRESETS.length]!,
       notes: `L3 detail ${level3Index + 1}`,
+      description: `<p>L3 detail ${level3Index + 1}: nested <strong>finding</strong> and mitigation notes.</p>`,
       referenceId: `REF-L3-${seed % 5000}-${level3Index}`,
     };
   }

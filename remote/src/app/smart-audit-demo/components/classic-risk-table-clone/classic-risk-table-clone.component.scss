@@ -1,0 +1,158 @@
+/* Clone of dynamic-risk-table styles — safe to edit independently on a branch. */
+.risk-grid-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: visible;
+  overscroll-behavior-x: contain;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db #f3f4f6;
+}
+
+.risk-grid-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.risk-grid-scroll::-webkit-scrollbar-track {
+  background: #f3f4f6;
+  border-radius: 0 0 8px 8px;
+}
+
+.risk-grid-scroll::-webkit-scrollbar-thumb {
+  background: #e5e7eb;
+  border-radius: 999px;
+}
+
+.risk-grid-scroll::-webkit-scrollbar-thumb:hover {
+  background: #d1d5db;
+}
+
+.risk-grid-scroll--h-mirror-on {
+  scrollbar-width: none;
+}
+
+.risk-grid-scroll--h-mirror-on::-webkit-scrollbar {
+  height: 0;
+}
+
+.risk-grid-hscroll-mirror {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3000;
+  height: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1px solid #e5e7eb;
+  box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db #f3f4f6;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.risk-grid-hscroll-mirror::-webkit-scrollbar {
+  height: 8px;
+}
+
+.risk-grid-hscroll-mirror--on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.risk-grid-hscroll-mirror-spacer {
+  height: 1px;
+}
+
+.risk-grid {
+  display: grid;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+  background: #fff;
+  isolation: isolate;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+
+.grid-header {
+  display: contents;
+}
+
+.hcell {
+  position: relative;
+  background: #f3f4f6;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.hcell.lead {
+  justify-content: center;
+  padding-right: 8px;
+}
+
+.hcell.has-resize {
+  padding-right: 10px;
+}
+
+.hcell.has-resize .label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.col-resize-handle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 2;
+  touch-action: none;
+}
+
+.col-resize-handle:hover {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, #2563eb 35%, transparent) 50%,
+    transparent 100%
+  );
+}
+
+.col-resize-handle:active {
+  background: color-mix(in srgb, #2563eb 25%, transparent);
+}
+
+.row-contents {
+  display: contents;
+}
+
+.nested-span {
+  grid-column: 1 / -1;
+  padding: 0 8px 12px 48px;
+  background: #fafbfc;
+  border-bottom: 1px solid #eef2f7;
+}

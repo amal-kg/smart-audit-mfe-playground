@@ -51,7 +51,10 @@
   <div class="grid">
     <div class="grid-hscroll">
     <div class="grid-scroll-sync">
-    <div class="header" [ngStyle]="{ 'grid-template-columns': gridTemplateColumns() }">
+    <div
+      class="header"
+      [ngStyle]="{ 'grid-template-columns': gridTemplateColumns(), 'min-width.px': gridMinWidthPx() }"
+    >
       <span class="hcell hcell--drag" aria-hidden="true"></span>
       <span class="hcell hcell--tree">TREE</span>
       <span class="hcell hcell--id"
@@ -105,17 +108,26 @@
       <span class="hcell hcell--notes"
         >NOTES<span class="resize" (mousedown)="startResize($event, 'notes')"></span
       ></span>
+      <span class="hcell hcell--desc"
+        >DESCRIPTION<span class="resize" (mousedown)="startResize($event, 'desc')"></span
+      ></span>
       <span class="hcell"
         >REF<span class="resize" (mousedown)="startResize($event, 'ref')"></span
       ></span>
     </div>
 
     <div class="viewport" #ultraViewport (scroll)="onScroll($event)">
-      <div class="virtual-list-container" [ngStyle]="{ 'height': virtualHeight() + 'px' }">
+      <div
+        class="virtual-list-container"
+        [ngStyle]="{ height: virtualHeight() + 'px', 'min-width.px': gridMinWidthPx() }"
+      >
         @for (vn of visibleNodes(); track vn.index) {
           <div
             class="row virtual-row"
-            [ngStyle]="{ 'grid-template-columns': gridTemplateColumns(), transform: 'translateY(' + vn.top + 'px)' }"
+            [ngStyle]="{
+              'grid-template-columns': gridTemplateColumns(),
+              transform: 'translateY(' + vn.top + 'px)'
+            }"
             [class.l1]="vn.node.level === 1"
             [class.l2]="vn.node.level === 2"
             [class.l3]="vn.node.level === 3"
@@ -533,6 +545,13 @@
                   [editing]="isActiveCell(vn.node.key, 'notes')"
                   (valueChange)="onCellValueChange(vn.node.key, { notes: $event })"
                   (commit)="onCellCommit(vn.node.key, { notes: $event })"
+                />
+              </div>
+              <div class="ultra-cell ultra-cell-editable c-desc" (click)="$event.stopPropagation()">
+                <app-cell-quill-popover
+                  [value]="vn.node.row.description"
+                  title="Description"
+                  (commit)="onCellCommit(vn.node.key, { description: $event })"
                 />
               </div>
               <div

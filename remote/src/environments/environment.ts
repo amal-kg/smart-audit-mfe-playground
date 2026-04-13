@@ -24,5 +24,5 @@ export const environment = {
   /** Empty on non-localhost; local dev uses `http://localhost:4100` unless overridden in `environment.development.ts`. */
   riskTableApiBaseUrl: resolveRiskTableApiBaseUrl(),
   /** Query `mainRows` when calling GET .../api/risk-table/page */
-  riskTableApiDefaultMainRows: 3000,
+  riskTableApiDefaultMainRows: 100,
 };

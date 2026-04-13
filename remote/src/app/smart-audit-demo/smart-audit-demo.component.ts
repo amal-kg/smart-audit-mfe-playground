@@ -26,6 +26,7 @@ import {
   type RowData,
   type TableSchema,
 } from './models/risk-table.models';
+import { DEMO_EMBEDDED_ROW_COUNT_DEFAULTS } from './mock-api/risk-table.data';
 import { LEVEL3_SECTION_TEMPLATES } from './mock-api/risk-table.schema';
 import { buildNestedSectionFloatInnerHtml } from './utils/nested-section-drag.util';
 import { RiskTableDemoStore } from './state/risk-table-demo.store';
@@ -34,6 +35,7 @@ import { DynamicRiskTableTanstackComponent } from './components/dynamic-risk-tab
 import { RiskTableExperimentComponent } from './components/risk-table-experiment/risk-table-experiment.component';
 import { RiskTableTryoutComponent } from './components/risk-table-tryout/risk-table-tryout.component';
 import { RiskTableUltraComponent } from './components/risk-table-ultra/risk-table-ultra.component';
+import { ClassicRiskTableCloneComponent } from './components/classic-risk-table-clone/classic-risk-table-clone.component';
 import { TableSectionPanelComponent } from './components/table-section-panel/table-section-panel.component';
 import { SectionSearchComponent } from './atoms/section-search/section-search.component';
 import { AddRowLinkComponent } from './atoms/add-row-link/add-row-link.component';
@@ -70,6 +72,7 @@ export interface MainGroupSectionView {
     RiskTableExperimentComponent,
     RiskTableTryoutComponent,
     RiskTableUltraComponent,
+    ClassicRiskTableCloneComponent,
     TableSectionPanelComponent,
     SectionSearchComponent,
     AddRowLinkComponent,
@@ -91,13 +94,22 @@ export class SmartAuditDemoComponent implements OnInit {
    * Main register: classic full DOM vs TanStack virtual vs Axi-style experiment vs tryout sandbox.
    * Nested sub-tables use TanStack when row count ≥ `nestedVirtualMinRows` on the panel.
    */
-  readonly riskDemoMode = signal<'classic' | 'tanstack' | 'experiment' | 'tryout' | 'ultra'>('ultra');
+  readonly riskDemoMode = signal<
+    'classic' | 'classicClone' | 'tanstack' | 'experiment' | 'tryout' | 'ultra'
+  >('classicClone');
 
   /**
    * True while the first remote risk-table page is loading (when `riskTableApiBaseUrl` is set).
    * Shows Syncfusion-style skeleton on classic + TanStack main tables.
    */
   readonly remoteMainTableLoading = signal(!!environment.riskTableApiBaseUrl?.trim());
+
+  /** Embedded mock only — hidden when `riskTableApiBaseUrl` loads server data. */
+  readonly showEmbeddedRowCountControls = computed(() => !environment.riskTableApiBaseUrl?.trim());
+
+  readonly demoMainRows = signal(DEMO_EMBEDDED_ROW_COUNT_DEFAULTS.mainRows);
+  readonly demoInnerRowsPerSection = signal(DEMO_EMBEDDED_ROW_COUNT_DEFAULTS.innerRowsPerSection);
+  readonly demoLevel3RowsPerDetail = signal(DEMO_EMBEDDED_ROW_COUNT_DEFAULTS.level3RowsPerDetail);
 
   /** Scroll nested virtual/classic table so a newly added row is visible before focusing a cell. */
   readonly pendingScrollToNestedRowId = signal<string | null>(null);
@@ -182,6 +194,40 @@ export class SmartAuditDemoComponent implements OnInit {
         console.error('[RiskTable] Remote page load failed; using embedded mock.', err);
       })
       .finally(() => this.remoteMainTableLoading.set(false));
+  }
+
+  private sanitizeDemoInt(v: string, min: number, max: number, fallback: number): number {
+    const n = Math.floor(Number.parseFloat(String(v).trim()));
+    if (Number.isNaN(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  private applyEmbeddedDemoRowCounts(): void {
+    this.store.applyEmbeddedDemoRowCounts({
+      mainRows: this.demoMainRows(),
+      innerRowsPerSection: this.demoInnerRowsPerSection(),
+      level3RowsPerDetail: this.demoLevel3RowsPerDetail(),
+    });
+  }
+
+  updateDemoMainRows(v: string): void {
+    const n = this.sanitizeDemoInt(v, 1, 15000, this.demoMainRows());
+    this.demoMainRows.set(n);
+    this.applyEmbeddedDemoRowCounts();
+  }
+
+  /** Sub Risks + Controls row counts on the first main row (embedded mock). */
+  updateDemoInnerRowsPerSection(v: string): void {
+    const n = this.sanitizeDemoInt(v, 0, 15000, this.demoInnerRowsPerSection());
+    this.demoInnerRowsPerSection.set(n);
+    this.applyEmbeddedDemoRowCounts();
+  }
+
+  /** Follow-up actions (L3) rows for the first sub-risk under the first main row. */
+  updateDemoLevel3RowsPerDetail(v: string): void {
+    const n = this.sanitizeDemoInt(v, 0, 2000, this.demoLevel3RowsPerDetail());
+    this.demoLevel3RowsPerDetail.set(n);
+    this.applyEmbeddedDemoRowCounts();
   }
 
   @HostListener('document:pointerdown', ['$event'])

@@ -305,6 +305,26 @@
   line-height: 18px;
 }
 
+.tryout-cell-editable {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  cursor: pointer;
+
+  &.tryout-cell--active {
+    cursor: default;
+  }
+
+  ::ng-deep .cell-display,
+  ::ng-deep .cell-input,
+  ::ng-deep .cell-select,
+  ::ng-deep .pill,
+  ::ng-deep .user-wrap {
+    max-width: 100%;
+  }
+}
+
 .c-name {
   white-space: nowrap;
   overflow: hidden;
@@ -314,9 +334,12 @@
 }
 
 .c-id {
+  min-width: 0;
+}
+
+.c-id ::ng-deep .cell-display {
   color: #2563eb;
   font-weight: 600;
-  min-width: 0;
 }
 
 .c-type,
@@ -326,4 +349,13 @@
 .c-owner,
 .c-date {
   min-width: 0;
+}
+
+.tryout-cell-plain {
+  display: block;
+  font-size: 12px;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
